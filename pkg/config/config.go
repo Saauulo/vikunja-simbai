@@ -260,7 +260,10 @@ const (
 
 	// LicenseKey gates optional paid features and funds Vikunja's development.
 	// See the package comment in pkg/license/license.go before removing.
-	LicenseKey Key = `license.key`
+	LicenseKey      Key = `license.key`
+	SimbaiExpiresAt Key = `simbai.expiresat`
+	SimbaiMaxUsers  Key = `simbai.maxusers`
+	SimbaiFeatures  Key = `simbai.features`
 )
 
 var maxFileSizeInBytes uint64
@@ -392,6 +395,9 @@ func initDefaultConfig() {
 	ServiceEnableCaldav.setDefault(true)
 
 	ServiceRootpath.setDefault(getRootpathLocation())
+	SimbaiExpiresAt.setDefault("")
+	SimbaiMaxUsers.setDefault(0)
+	SimbaiFeatures.setDefault("all")
 	ServiceMaxItemsPerPage.setDefault(50)
 	ServiceMotd.setDefault("")
 	ServiceEnableLinkSharing.setDefault(true)

@@ -70,7 +70,10 @@
 					<dl class="admin-overview__kv">
 						<dt>{{ $t('admin.overview.licenseValidUntil') }}</dt>
 						<dd>
-							<TimeDisplay :date="data.license?.expires_at" />
+							<TimeDisplay
+								:date="data.license?.expires_at"
+								:fallback="$t('admin.overview.licenseNever')"
+							/>
 							<span
 								v-if="expiresInDays !== null"
 								class="admin-overview__hint"

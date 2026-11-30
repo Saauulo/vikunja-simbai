@@ -1193,6 +1193,26 @@
             ]
         },
         {
+            "key": "simbai",
+            "children": [
+                {
+                    "key": "expiresat",
+                    "default_value": "",
+                    "comment": "Expiry of this instance's Pro features. Use an RFC 3339 timestamp including its timezone, or leave empty for no expiry."
+                },
+                {
+                    "key": "maxusers",
+                    "default_value": "0",
+                    "comment": "Maximum number of registered human accounts, including disabled accounts and accounts awaiting confirmation. Zero means unlimited. Enforced on new registrations, also after Pro expires."
+                },
+                {
+                    "key": "features",
+                    "default_value": "all",
+                    "comment": "Enabled Pro features: all, none, or a comma-separated selection of admin_panel, time_tracking, audit_logs and user_invites."
+                }
+            ]
+        },
+        {
             "key": "license",
             "children": [
                 {
