@@ -14,23 +14,22 @@ COPY frontend/ ./
 ARG RELEASE_VERSION=dev
 RUN echo "{\"VERSION\": \"${RELEASE_VERSION/-g/-}\"}" > src/version.json && pnpm run build
 
-FROM --platform=$BUILDPLATFORM ghcr.io/techknowlogick/xgo:go-1.27.x@sha256:7d5cab968132bf21285686bde17e902e0af080a16d08b439deb7265b276ac6f9 AS apibuilder
+FROM golang:1.27.0-trixie@sha256:df98008ecd2b0ecc9f0a94d1b07e3564a9c92b555369b33d9b5f60d0765b2db7 AS apibuilder
 
-RUN go install github.com/magefile/mage@latest && \
-    mv /go/bin/mage /usr/local/go/bin
-
-WORKDIR /go/src/code.vikunja.io/api
-COPY . ./
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
 COPY --from=frontendbuilder /build/dist ./frontend/dist
 
-ARG TARGETOS TARGETARCH TARGETVARIANT RELEASE_VERSION
-ENV RELEASE_VERSION=$RELEASE_VERSION
-
-RUN export PATH=$PATH:$GOPATH/bin && \
-	mage build:clean && \
-    (cd build && mage release:xgo vikunja "${TARGETOS}/${TARGETARCH}/${TARGETVARIANT}")
-
-RUN mkdir -p /tmp && chmod 1777 /tmp
+# Compile on the target platform. SQLite requires CGO and the scratch runtime
+# requires a statically linked executable.
+ARG RELEASE_VERSION=dev
+RUN mkdir -p /out/tmp && chmod 1777 /out/tmp && \
+    CGO_ENABLED=1 go build -mod=readonly -buildvcs=false -trimpath \
+      -tags 'osusergo netgo timetzdata' \
+      -ldflags="-linkmode external -extldflags '-static' -X 'code.vikunja.io/api/pkg/version.Version=${RELEASE_VERSION:-dev}' -X 'main.Tags=osusergo netgo timetzdata'" \
+      -o /out/vikunja .
 
 #  ┬─┐┬ ┐┌┐┐┌┐┐┬─┐┬─┐
 #  │┬┘│ │││││││├─ │┬┘
@@ -50,7 +49,7 @@ WORKDIR /app/vikunja
 ENTRYPOINT [ "/app/vikunja/vikunja" ]
 EXPOSE 3456
 
-COPY --from=apibuilder --chown=1000:1000 --chmod=1777 /tmp /tmp
+COPY --from=apibuilder --chown=1000:1000 --chmod=1777 /out/tmp /tmp
 
 USER 1000
 
@@ -60,5 +59,5 @@ ENV VIKUNJA_DATABASE_PATH=/db/vikunja.db
 # on Vikunja's listen sockets. Remove once host kernels are patched.
 ENV GODEBUG=multipathtcp=0
 
-COPY --from=apibuilder /build/vikunja-* vikunja
+COPY --from=apibuilder /out/vikunja vikunja
 COPY --from=apibuilder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
