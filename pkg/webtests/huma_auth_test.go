@@ -27,6 +27,8 @@ import (
 	"testing"
 
 	"code.vikunja.io/api/pkg/config"
+	"code.vikunja.io/api/pkg/db"
+	"code.vikunja.io/api/pkg/license"
 	"code.vikunja.io/api/pkg/models"
 	"code.vikunja.io/api/pkg/modules/auth"
 	"code.vikunja.io/api/pkg/modules/auth/oauth2server"
@@ -111,6 +113,28 @@ func TestHumaRegisterDisabled(t *testing.T) {
 	rec := humaRequest(t, e, http.MethodPost, "/api/v2/register",
 		`{"username":"nope","password":"12345678","email":"nope@example.com"}`, "", "")
 	assert.Equal(t, http.StatusNotFound, rec.Code)
+}
+
+func TestHumaInstanceUserLimit(t *testing.T) {
+	e, err := setupTestEnv()
+	require.NoError(t, err)
+	engine, err := db.CreateTestEngine()
+	require.NoError(t, err)
+	require.NoError(t, engine.Sync2(license.GetTables()...))
+	_, err = license.InstanceID()
+	require.NoError(t, err)
+	count, err := engine.Table("users").Where("bot_owner_id IS NULL OR bot_owner_id = 0").Count()
+	require.NoError(t, err)
+	config.SimbaiMaxUsers.Set(count + 1)
+	t.Cleanup(func() { config.SimbaiMaxUsers.Set(0) })
+
+	created := humaRequest(t, e, http.MethodPost, "/api/v2/register",
+		`{"username":"lastseat","password":"12345678","email":"lastseat@example.com"}`, "", "")
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+	full := humaRequest(t, e, http.MethodPost, "/api/v2/register",
+		`{"username":"noseat","password":"12345678","email":"noseat@example.com"}`, "", "")
+	require.Equal(t, http.StatusConflict, full.Code, full.Body.String())
+	assert.Contains(t, full.Body.String(), "Instance user limit reached")
 }
 
 // TestHumaLinkShareAuth ports the v1 link-share auth coverage to /api/v2.

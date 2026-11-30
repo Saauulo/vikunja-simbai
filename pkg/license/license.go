@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+// Modified 2026-11-30 for Simbai: packaged Pro features are enabled locally.
+//
 // Package license validates the Vikunja license key and manages feature
 // entitlements for paid plans.
 //
@@ -33,7 +35,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"code.vikunja.io/api/pkg/config"
@@ -140,9 +145,65 @@ var (
 	instanceID string
 )
 
-// Init initializes the license system. It must be called after the database
-// is ready and before the web server starts.
+// bundledState holds the local feature set after startup. The snapshot is immutable
+// so every request sees the same features even if Redis is cleared or unavailable.
+var bundledState atomic.Pointer[state]
+
+// Init loads the local plan after database initialization.
 func Init() {
+	id, err := InstanceID()
+	if err != nil {
+		log.Fatalf("Could not initialize instance ID: %s", err)
+	}
+	instanceID = id
+
+	plan, err := configuredPlan()
+	if err != nil {
+		log.Fatalf("Invalid Simbai plan: %s", err)
+	}
+	bundledState.Store(plan)
+}
+
+func configuredPlan() (*state, error) {
+	limit, err := strconv.ParseInt(config.SimbaiMaxUsers.GetString(), 10, 64)
+	if err != nil || limit < 0 {
+		return nil, fmt.Errorf("simbai.maxusers must be a non-negative integer")
+	}
+	plan := &state{
+		Licensed: true,
+		Features: make(map[Feature]bool),
+		MaxUsers: limit,
+	}
+	if raw := strings.TrimSpace(config.SimbaiExpiresAt.GetString()); raw != "" {
+		plan.ExpiresAt, err = time.Parse(time.RFC3339, raw)
+		if err != nil {
+			return nil, fmt.Errorf("simbai.expiresat requires an RFC 3339 timestamp with timezone: %w", err)
+		}
+	}
+	names := strings.FieldsFunc(strings.Join(config.SimbaiFeatures.GetStringSlice(), ","), func(r rune) bool {
+		return r == ',' || r == ' '
+	})
+	switch {
+	case len(names) == 1 && names[0] == "all":
+		for feature := range featureToString {
+			plan.Features[feature] = true
+		}
+	case len(names) == 1 && names[0] == "none":
+	default:
+		for _, name := range names {
+			feature, ok := stringToFeature[name]
+			if !ok {
+				return nil, fmt.Errorf("unknown simbai.features entry %q", name)
+			}
+			plan.Features[feature] = true
+		}
+	}
+	return plan, nil
+}
+
+// InitFromLicenseKey initializes the upstream key-based policy for callers that select it.
+func InitFromLicenseKey() {
+	bundledState.Store(nil)
 	key := config.LicenseKey.GetString()
 
 	// Load or generate instance ID
@@ -209,6 +270,7 @@ func Init() {
 
 // SetForTests enables the given features. Pair with ResetForTests to avoid bleeding state between tests.
 func SetForTests(features []Feature) {
+	bundledState.Store(nil)
 	feats := make([]Feature, 0, len(features))
 	feats = append(feats, features...)
 	applyResponse(&Response{
@@ -219,11 +281,14 @@ func SetForTests(features []Feature) {
 }
 
 func ResetForTests() {
+	bundledState.Store(nil)
 	degradeToFree("reset for tests")
 }
 
 // ReloadFromCache applies the cached license_status row; empty or missing cache degrades to free mode.
 func ReloadFromCache() error {
+	// The fixture endpoints explicitly select the state supplied by the test.
+	bundledState.Store(nil)
 	cached, err := loadCachedStatus()
 	if err != nil {
 		return err
@@ -240,8 +305,8 @@ type Info struct {
 	InstanceID      string    `json:"instance_id"`
 	Features        []string  `json:"features"`
 	MaxUsers        int64     `json:"max_users"`
-	ExpiresAt       time.Time `json:"expires_at"`
-	ValidatedAt     time.Time `json:"validated_at"`
+	ExpiresAt       time.Time `json:"expires_at,omitzero"`
+	ValidatedAt     time.Time `json:"validated_at,omitzero"`
 	LastCheckFailed bool      `json:"last_check_failed"`
 }
 
@@ -264,6 +329,9 @@ func CurrentInfo() Info {
 	}
 	sort.Strings(info.Features)
 
+	if bundledState.Load() != nil {
+		return info
+	}
 	if cached, err := loadCachedStatus(); err == nil && cached != nil {
 		info.ValidatedAt = cached.ValidatedAt
 	}
@@ -302,13 +370,20 @@ func IsFeatureEnabled(feature Feature) bool {
 // Returns false in free mode (no limit).
 func MaxUsersReached() bool {
 	st := loadState()
-	if !st.Licensed || st.MaxUsers <= 0 {
+	if st.MaxUsers <= 0 {
 		return false
 	}
 
 	s := db.NewSession()
 	defer s.Close()
 
+	if bundledState.Load() != nil {
+		reached, err := user.InstanceUserLimitReached(s, st.MaxUsers)
+		if err != nil {
+			log.Errorf("Error counting users for instance plan: %s", err)
+		}
+		return reached
+	}
 	count, err := s.Table("users").Where("status = ?", user.StatusActive).Count()
 	if err != nil {
 		log.Errorf("Error counting users for license check: %s", err)
@@ -327,6 +402,12 @@ func Shutdown() {
 
 // loadState returns state from keyvalue; missing or unreadable state degrades to a zero-value (free mode) snapshot.
 func loadState() state {
+	if bundled := bundledState.Load(); bundled != nil {
+		if !bundled.ExpiresAt.IsZero() && !time.Now().Before(bundled.ExpiresAt) {
+			return state{ExpiresAt: bundled.ExpiresAt, MaxUsers: bundled.MaxUsers}
+		}
+		return *bundled
+	}
 	st := state{Features: make(map[Feature]bool)}
 	exists, err := keyvalue.GetWithValue(stateKey, &st)
 	if err != nil {

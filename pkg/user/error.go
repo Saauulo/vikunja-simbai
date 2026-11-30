@@ -976,3 +976,20 @@ func (err ErrTooManyReauthAttempts) HTTPError() web.HTTPError {
 		Message:  "Too many failed attempts. Please wait a few minutes and try again.",
 	}
 }
+
+// ErrInstanceUserLimit indicates that the instance has no remaining human accounts.
+type ErrInstanceUserLimit struct {
+	Limit int64
+}
+
+func (err ErrInstanceUserLimit) Error() string {
+	return fmt.Sprintf("Instance user limit reached (%d accounts).", err.Limit)
+}
+
+func (err ErrInstanceUserLimit) HTTPError() web.HTTPError {
+	return web.HTTPError{
+		HTTPCode: http.StatusConflict,
+		Code:     1042,
+		Message:  err.Error(),
+	}
+}

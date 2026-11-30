@@ -170,7 +170,71 @@ func initOfflineForTest(t *testing.T, token string) {
 		config.LicenseKey.Set("")
 		ResetForTests()
 	})
-	Init()
+	InitFromLicenseKey()
+}
+
+func TestBundledFeaturesAtStartup(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	t.Cleanup(ResetForTests)
+	t.Cleanup(func() { config.LicenseKey.Set("") })
+
+	for _, key := range []string{"", "obsolete-key", "v4.public.invalid"} {
+		config.LicenseKey.Set(key)
+		Init()
+
+		info := CurrentInfo()
+		require.True(t, info.Licensed)
+		assert.Equal(t, []string{"admin_panel", "audit_logs", "time_tracking", "user_invites"}, info.Features)
+		assert.Len(t, EnabledProFeatures(), len(info.Features))
+		for feature := range featureToString {
+			assert.True(t, IsFeatureEnabled(feature))
+		}
+		assert.False(t, IsFeatureEnabled(FeatureUnknown))
+		assert.False(t, MaxUsersReached())
+		assert.True(t, info.ExpiresAt.IsZero())
+		assert.True(t, info.ValidatedAt.IsZero())
+		assert.False(t, info.LastCheckFailed)
+		assert.Nil(t, stopCh)
+	}
+}
+
+func TestConfiguredInstancePlan(t *testing.T) {
+	t.Cleanup(func() {
+		config.SimbaiFeatures.Set("all")
+		config.SimbaiMaxUsers.Set(0)
+		config.SimbaiExpiresAt.Set("")
+		ResetForTests()
+	})
+	config.SimbaiFeatures.Set("time_tracking,audit_logs")
+	config.SimbaiMaxUsers.Set("2")
+	config.SimbaiExpiresAt.Set("2035-01-31T23:59:59+01:00")
+	plan, err := configuredPlan()
+	require.NoError(t, err)
+	bundledState.Store(plan)
+	info := CurrentInfo()
+	assert.Equal(t, []string{"audit_logs", "time_tracking"}, info.Features)
+	assert.Equal(t, int64(2), info.MaxUsers)
+	assert.Equal(t, "2035-01-31T22:59:59Z", info.ExpiresAt.UTC().Format(time.RFC3339))
+
+	expired := *plan
+	expired.ExpiresAt = time.Now().Add(-time.Second)
+	bundledState.Store(&expired)
+	assert.False(t, CurrentInfo().Licensed)
+	assert.Empty(t, EnabledProFeatures())
+	assert.False(t, IsFeatureEnabled(FeatureTimeTracking))
+	assert.Equal(t, int64(2), CurrentInfo().MaxUsers)
+
+	config.SimbaiFeatures.Set("unknown")
+	_, err = configuredPlan()
+	require.Error(t, err)
+	config.SimbaiFeatures.Set("none")
+	config.SimbaiMaxUsers.Set("-1")
+	_, err = configuredPlan()
+	require.Error(t, err)
+	config.SimbaiMaxUsers.Set("0")
+	config.SimbaiExpiresAt.Set("tomorrow")
+	_, err = configuredPlan()
+	require.Error(t, err)
 }
 
 func TestInitOffline(t *testing.T) {

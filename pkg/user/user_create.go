@@ -17,6 +17,7 @@
 package user
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -25,6 +26,7 @@ import (
 	"code.vikunja.io/api/pkg/log"
 	"code.vikunja.io/api/pkg/notifications"
 	"golang.org/x/crypto/bcrypt"
+	"xorm.io/builder"
 	"xorm.io/xorm"
 )
 
@@ -47,6 +49,10 @@ func CreateUser(s *xorm.Session, user *User, options ...CreateUserOptions) (newU
 	// Check if we have all required information
 	err = checkIfUserIsValid(user)
 	if err != nil {
+		return nil, err
+	}
+
+	if err = checkInstanceUserLimit(s); err != nil {
 		return nil, err
 	}
 
@@ -130,6 +136,37 @@ func CreateUser(s *xorm.Session, user *User, options ...CreateUserOptions) (newU
 	// Callers passing a stale status to UpdateUser would silently reactivate the account.
 	newUserOut.Status = StatusEmailConfirmationRequired
 	return newUserOut, err
+}
+
+// InstanceUserLimitReached counts human accounts, including disabled and pending accounts.
+func InstanceUserLimitReached(s *xorm.Session, limit int64) (bool, error) {
+	count, err := s.NoCache().Where(builder.Or(builder.IsNull{"bot_owner_id"}, builder.Eq{"bot_owner_id": 0})).Count(&User{})
+	return count >= limit, err
+}
+
+func checkInstanceUserLimit(s *xorm.Session) error {
+	limit := config.SimbaiMaxUsers.GetInt64()
+	if limit <= 0 {
+		return nil
+	}
+	if !s.IsInTx() {
+		return fmt.Errorf("instance quota requires a registration transaction")
+	}
+	// Init creates the license_status row. Touch it to serialize concurrent
+	// admissions across replicas until this registration transaction commits.
+	_, err := s.Table("license_status").Where("id > ?", 0).
+		SetExpr("response", "response").Update(map[string]any{})
+	if err != nil {
+		return fmt.Errorf("locking instance user limit: %w", err)
+	}
+	reached, err := InstanceUserLimitReached(s, limit)
+	if err != nil {
+		return fmt.Errorf("counting instance users: %w", err)
+	}
+	if reached {
+		return ErrInstanceUserLimit{Limit: limit}
+	}
+	return nil
 }
 
 // CreateBotUser creates a bot user owned by the given owner.
