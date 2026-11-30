@@ -1,38 +1,37 @@
 <template>
 	<div class="no-auth-wrapper">
-		<Logo
-			class="logo"
-			width="200"
-			height="58"
-		/>
 		<div class="noauth-container">
-			<section
-				class="image"
-				:class="{ 'has-message': motd !== '' }"
-			>
-				<Message v-if="motd !== ''">
-					{{ motd }}
-				</Message>
-				<h2 class="image-title">
-					{{ $t("misc.welcomeBack") }}
-				</h2>
-			</section>
+			<div class="brand-panel">
+				<div class="brand-intro">
+					<p class="brand-kicker">
+						SIMBAI / {{ $t('simbai.workspace') }}
+					</p>
+					<p class="brand-title">
+						{{ $t('simbai.headline') }}
+					</p>
+					<p class="brand-description">
+						{{ $t('simbai.description') }}
+					</p>
+				</div>
+				<WorkspaceMotif class="brand-motif" />
+			</div>
 			<main
 				id="main-content"
 				tabindex="-1"
-				class="content"
+				class="content auth-content"
 			>
 				<div>
-					<h2
+					<Logo class="auth-logo" />
+					<h1
 						v-if="title"
-						class="title"
+						class="title auth-title"
 					>
 						{{ title }}
-					</h2>
+					</h1>
 					<ApiConfig v-if="shouldShowApiConfig" />
 					<Message
 						v-if="motd !== ''"
-						class="is-hidden-tablet mbe-4"
+						class="mbe-4"
 					>
 						{{ motd }}
 					</Message>
@@ -50,6 +49,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import Logo from '@/components/home/Logo.vue'
+import WorkspaceMotif from '@/components/home/WorkspaceMotif.vue'
 import Message from '@/components/misc/Message.vue'
 import Legal from '@/components/misc/Legal.vue'
 import ApiConfig from '@/components/misc/ApiConfig.vue'
@@ -84,98 +84,110 @@ useTitle(() => title.value)
 
 <style lang="scss" scoped>
 .no-auth-wrapper {
-	background: var(--site-background) url("@/assets/llama.svg?url") no-repeat
-		fixed bottom left;
-	min-block-size: 100vh;
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	place-items: center;
-
-	@media screen and (max-width: $fullhd) {
-		padding-block-end: 15rem;
-	}
+	min-block-size: 100dvh;
+	padding: clamp(1rem, 4vw, 3.5rem);
+	background: var(--site-background);
 }
 
 .noauth-container {
-	max-inline-size: $desktop;
-	inline-size: 100%;
-	min-block-size: 60vh;
-	display: flex;
-	background-color: var(--white);
+	display: grid;
+	inline-size: min(100%, 65rem);
+	max-inline-size: 34rem;
+	border: 1px solid var(--border);
+	border-radius: 1.4rem;
+	background: var(--white);
 	box-shadow: var(--shadow-md);
-	overflow: hidden;
 
-	@media screen and (min-width: $desktop) {
-		border-radius: $radius;
+	@media screen and (min-width: $tablet) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		max-inline-size: none;
+		min-block-size: 35rem;
 	}
 }
 
-.image {
-	inline-size: 50%;
-	padding: 1rem;
+.brand-panel {
+	display: none;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 2rem;
+	padding: clamp(2rem, 4vw, 3.5rem);
+	border-start-start-radius: 1.3rem;
+	border-end-start-radius: 1.3rem;
+	background: var(--workspace-gradient);
+	color: #f7f3ff;
+
+	@media screen and (min-width: $tablet) {
+		display: flex;
+	}
+}
+
+.brand-kicker {
+	margin-block-end: 2.75rem;
+	color: #c7f5df;
+	font-size: .7rem;
+	font-weight: 700;
+	letter-spacing: .17em;
+	text-transform: uppercase;
+}
+
+.brand-title {
+	max-inline-size: 12ch;
+	margin-block-end: 1rem;
+	font-size: clamp(2.75rem, 5.5vw, 4.5rem);
+	font-weight: 800;
+	line-height: 1.01;
+	letter-spacing: -.055em;
+}
+
+.brand-description {
+	max-inline-size: 32ch;
+	color: #e5dcff;
+	font-size: .95rem;
+	line-height: 1.65;
+}
+
+.brand-motif {
+	align-self: center;
+}
+
+.auth-content {
 	display: flex;
 	flex-direction: column;
-	justify-content: flex-end;
+	justify-content: space-between;
+	gap: 1.75rem;
+	min-inline-size: 0;
+	margin-block-end: 0;
+	padding: clamp(1.45rem, 4vw, 3rem);
+}
 
-	@media screen and (max-width: $tablet) {
+.auth-logo {
+	margin-block-end: 2.25rem;
+}
+
+.content .auth-title {
+	margin-block-end: .85rem;
+	font-family: $family-sans-serif;
+	font-size: clamp(1.75rem, 3vw, 2.4rem);
+	font-weight: 800 !important;
+	letter-spacing: -.045em;
+}
+
+.auth-content :deep(.api-url-info) {
+	margin-block-end: 1.15rem;
+	color: var(--text-muted);
+	font-size: .78rem;
+	text-align: start;
+	overflow-wrap: anywhere;
+
+	br {
 		display: none;
 	}
 
-	@media screen and (min-width: $tablet) {
-		background: url("@/assets/no-auth-image.jpg") no-repeat bottom/cover;
-		position: relative;
-
-		&.has-message {
-			justify-content: space-between;
-		}
-
-		// Darken mainly the lower part of the photo where the white heading sits so
-		// the text keeps a reliable contrast ratio across the whole image.
-		&::before {
-			content: "";
-			position: absolute;
-			inset-block-start: 0;
-			inset-inline-start: 0;
-			inset-inline-end: 0;
-			inset-block-end: 0;
-			background-image: linear-gradient(
-				to top,
-				rgba(0, 0, 0, 0.7) 0%,
-				rgba(0, 0, 0, 0.4) 35%,
-				rgba(0, 0, 0, 0.15) 100%
-			);
-		}
-
-		> * {
-			position: relative;
-		}
+	.api-config__change-button {
+		margin-inline-start: .35rem;
+		text-decoration: underline;
 	}
-}
-
-.content {
-	display: flex;
-	justify-content: space-between;
-	flex-direction: column;
-	padding: 2rem 2rem 1.5rem;
-
-	@media screen and (max-width: $desktop) {
-		inline-size: 100%;
-		max-inline-size: 450px;
-		margin-inline: auto;
-	}
-
-	@media screen and (min-width: $desktop) {
-		inline-size: 50%;
-	}
-}
-
-.logo {
-	max-inline-size: 100%;
-	margin: 1rem 0;
-}
-
-.image-title {
-	color: hsl(0deg, 0%, 100%);
-	font-size: 2.5rem;
 }
 </style>

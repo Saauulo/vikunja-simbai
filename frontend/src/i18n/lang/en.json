@@ -1,4 +1,13 @@
 {
+  "simbai": {
+    "workspace": "Workspace",
+    "headline": "Good work starts here.",
+    "description": "Plan projects, prioritize tasks and keep the team on the same page.",
+    "overviewDescription": "Pick up where you left off and decide what to tackle next.",
+    "quickLinks": "Quick links",
+    "startProject": "Create a project to start organizing tasks.",
+    "home": "SIMBAI home"
+  },
   "home": {
     "welcomeNight": "Good Night {username}!",
     "welcomeNightOwl": "Hello, night owl {username}",

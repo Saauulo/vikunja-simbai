@@ -1,5 +1,7 @@
-export function setTitle(title : undefined | string) {
-	document.title = (typeof title === 'undefined' || title === '')
-		? 'Vikunja'
-		: `${title} | Vikunja`
+export function formatPageTitle(title?: string | null) {
+	return title ? `${title} | SIMBAI Workspace` : 'SIMBAI Workspace'
+}
+
+export function setTitle(title?: string) {
+	document.title = formatPageTitle(title)
 }

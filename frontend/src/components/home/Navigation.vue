@@ -2,6 +2,7 @@
 	<aside
 		:class="{'is-active': baseStore.menuActive, 'is-resizing': isResizing}"
 		class="menu-container"
+		:inert="!baseStore.menuActive"
 		:style="{'--sidebar-width': sidebarWidthStyle}"
 	>
 		<nav
@@ -11,7 +12,7 @@
 			<RouterLink
 				:to="{name: 'home'}"
 				class="logo"
-				:aria-label="$t('navigation.home')"
+				:aria-label="$t('simbai.home')"
 			>
 				<Logo
 					width="164"
@@ -138,7 +139,7 @@
 		</template>
 
 		<PoweredByLink
-			class="mbs-auto"
+			class="sidebar-attribution"
 			utm-medium="navigation"
 		/>
 
@@ -197,7 +198,8 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 
 	display: flex;
 	flex-direction: column;
-	background: var(--site-background);
+	border-inline-end: 1px solid var(--border);
+	background: var(--white);
 	color: $vikunja-nav-color;
 	padding: 1rem 0;
 	transition: transform $transition-duration ease-in;
@@ -247,23 +249,42 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 }
 
 .top-menu .menu-list {
-	li {
-		font-weight: 600;
-		font-family: $vikunja-font;
-	}
+	padding-inline: .75rem;
 
-	.list-menu-link,
 	li > a {
-		padding-inline-start: 2rem;
-		display: inline-block;
+		display: flex;
+		gap: .6rem;
+		align-items: center;
+		min-block-size: 2.5rem;
+		padding: .5rem .75rem;
+		border-radius: .6rem;
+		font-size: .875rem;
+		font-weight: 700;
+
+		&:hover,
+		&.router-link-exact-active {
+			background: var(--workspace-tint);
+			color: var(--workspace-accent);
+		}
 
 		.icon {
-			padding-block-end: .25rem;
+			flex: none;
+			padding: 0;
+			color: var(--text-muted);
+		}
+
+		&.router-link-exact-active .icon {
+			color: currentcolor;
 		}
 	}
 }
 
 .menu + .menu {
 	padding-block-start: math.div($navbar-padding, 2);
+}
+
+.sidebar-attribution {
+	margin-block-start: auto;
+	color: var(--text-muted);
 }
 </style>
