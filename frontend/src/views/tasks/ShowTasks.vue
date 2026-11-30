@@ -72,7 +72,7 @@
 			</FancyCheckbox>
 		</p>
 		<template v-if="!loading && (!tasks || tasks.length === 0) && showNothingToDo">
-			<h3 class="has-text-centered mbs-6">
+			<h3 class="tasks-empty has-text-centered mbs-6">
 				{{ $t('task.show.noTasks') }}
 			</h3>
 			<LlamaCool class="llama-cool" />

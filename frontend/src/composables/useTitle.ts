@@ -1,6 +1,7 @@
 import {computed, toValue, type MaybeRef, type MaybeRefOrGetter} from 'vue'
 
 import {useTitle as useTitleVueUse, type UseTitleOptions, type ReadonlyRefOrGetter} from '@vueuse/core'
+import {formatPageTitle} from '@/helpers/setTitle'
 
 export function useTitle(
 	newTitle:
@@ -9,13 +10,7 @@ export function useTitle(
 		| MaybeRefOrGetter<string | null | undefined> = null,
 	options?: UseTitleOptions,
 ) {
-	const pageTitle = computed(() => toValue(newTitle))
-
-	const completeTitle = computed(() =>
-		(typeof pageTitle.value === 'undefined' || pageTitle.value === '')
-			? 'Vikunja'
-			: `${pageTitle.value} | Vikunja`,
-	)
+	const completeTitle = computed(() => formatPageTitle(toValue<string | null | undefined>(newTitle)))
 
 	return useTitleVueUse(completeTitle, options)
 }

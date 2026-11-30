@@ -77,7 +77,9 @@
 			/>
 
 			<XButton
+				class="login-submit is-fullwidth"
 				:loading="isLoading"
+				:shadow="false"
 				@click="submit"
 			>
 				{{ $t('user.auth.login') }}
@@ -258,6 +260,11 @@ async function submit() {
 // Underline links sitting inside body text so they're not distinguished by color alone
 .inline-link {
 	text-decoration: underline;
+}
+
+.login-submit {
+	min-block-size: 2.75rem;
+	margin-block-start: .5rem;
 }
 
 .label-with-link {

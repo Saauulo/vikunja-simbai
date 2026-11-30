@@ -189,7 +189,10 @@
   --grey-700: hsl(216.9, 19.1%, 26.7%);
   --grey-800: hsl(215, 27.9%, 16.9%);
   --grey-900: hsl(220.9, 39.3%, 11%);
-  --site-background: var(--grey-100);
+  --site-background: #f7f7fb;
+  --workspace-accent: #4b38bd;
+  --workspace-tint: #eeebff;
+  --workspace-gradient: linear-gradient(135deg, #211b43 10%, #3b2c74 57%, #5a45a5);
 
   // Muted body text (metadata, counts) darkened from --grey-500 to clear 4.5:1 on both white and --grey-100
   --text-muted: hsl(220, 8.9%, 42%);
@@ -246,10 +249,9 @@
   --danger-text-l: 40%;
   --danger-text: hsla(var(--danger-h), var(--danger-s), var(--danger-text-l), var(--danger-a));
 
-  // var(--primary) / $blue is #1973ff
-  --primary-h: 217deg;
-  --primary-s: 98%;
-  --primary-l: 53%;
+  --primary-h: 248deg;
+  --primary-s: 60%;
+  --primary-l: 52%;
   --primary-a: 1;
   --primary-hsl: var(--primary-h), var(--primary-s), var(--primary-l);
   --primary: hsla(var(--primary-h), var(--primary-s), var(--primary-l), var(--primary-a));
@@ -324,11 +326,13 @@
       // Custom color variables we need to override
       --card-border-color: hsla(var(--grey-100-hsl), 0.3);
       --logo-text-color: var(--grey-700);
+      --site-background: #151426;
+      --workspace-accent: #d2c8ff;
+      --workspace-tint: #2c2450;
 
       // Slightly different primary color to make sure it has a sufficient contrast ratio
-      --primary-h: 217deg;
-      --primary-s: 98%;
-      --primary-l: 58%;
+      --primary-s: 88%;
+      --primary-l: 73%;
 
       // Muted text is a light grey on dark backgrounds and already passes; keep it
       --text-muted: var(--grey-500);

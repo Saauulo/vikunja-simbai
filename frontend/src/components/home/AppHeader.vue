@@ -1,13 +1,13 @@
 <template>
 	<header
 		:class="{ 'has-background': background, 'menu-active': menuActive }"
-		aria-label="main navigation"
+		:aria-label="$t('navigation.main')"
 		class="navbar d-print-none"
 	>
 		<RouterLink
 			:to="{ name: 'home' }"
 			class="logo-link"
-			:aria-label="$t('navigation.home')"
+			:aria-label="$t('simbai.home')"
 		>
 			<Logo
 				width="164"
@@ -72,6 +72,7 @@
 						class="username-dropdown-trigger"
 						variant="secondary"
 						:shadow="false"
+						:aria-label="authStore.userDisplayName"
 						:aria-expanded="open"
 						@click="toggleOpen"
 					>
@@ -194,10 +195,11 @@ $user-dropdown-width-mobile: 5rem;
 	gap: var(--navbar-gap-width);
 	min-block-size: $navbar-height;
 
-	background: var(--site-background);
+	border-block-end: 1px solid var(--border);
+	background: var(--white);
 
 	@media screen and (min-width: $tablet) {
-		padding-inline-start: 2rem;
+		padding-inline-start: 1.25rem;
 		align-items: stretch;
 	}
 

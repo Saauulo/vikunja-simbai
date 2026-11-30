@@ -1,27 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useNow } from '@vueuse/core'
+import { useColorScheme } from '@/composables/useColorScheme'
+import SimbaiMark from '@/assets/simbai-mark.svg?component'
+import LogoFullPride from '@/assets/logo-full-pride.svg?component'
 import { useAuthStore } from '@/stores/auth'
 import { useConfigStore } from '@/stores/config'
-import { useColorScheme } from '@/composables/useColorScheme'
+import { useNow } from '@vueuse/core'
+import { MILLISECONDS_A_HOUR } from '@/constants/date'
 
-import LogoFull from '@/assets/logo-full.svg?component'
-import LogoFullPride from '@/assets/logo-full-pride.svg?component'
-import {MILLISECONDS_A_HOUR} from '@/constants/date'
-
-const now = useNow({
-	interval: MILLISECONDS_A_HOUR,
-})
-
+const now = useNow({interval: MILLISECONDS_A_HOUR})
 const authStore = useAuthStore()
 const configStore = useConfigStore()
 const { isDark } = useColorScheme()
-
-const Logo = computed(() => configStore.allow_icon_changes
+const showPrideLogo = computed(() => configStore.allow_icon_changes
 	&& authStore.settings.frontend_settings.allow_icon_changes
-	&& now.value.getMonth() === 5
-	? LogoFullPride
-	: LogoFull)
+	&& now.value.getMonth() === 5)
 
 const CustomLogo = computed(() => {
 	const lightLogo = window.CUSTOM_LOGO_URL
@@ -37,24 +30,69 @@ const CustomLogo = computed(() => {
 
 <template>
 	<div>
-		<Logo
-			v-if="!CustomLogo"
-			alt="Vikunja"
-			class="logo"
-		/>
 		<img
-			v-else
+			v-if="CustomLogo"
 			:src="CustomLogo"
-			alt="Vikunja"
+			alt="SIMBAI"
 			class="logo"
 		>
+		<LogoFullPride
+			v-else-if="showPrideLogo"
+			role="img"
+			aria-label="Vikunja"
+			class="logo"
+		/>
+		<div
+			v-else
+			class="simbai-brand"
+		>
+			<SimbaiMark aria-hidden="true" />
+			<span>
+				<strong>SIMBAI</strong>
+				<small>{{ $t('simbai.workspace') }}</small>
+			</span>
+		</div>
 	</div>
 </template>
 
 <style lang="scss" scoped>
 .logo {
-	color: var(--logo-text-color);
 	max-inline-size: 168px;
 	max-block-size: 48px;
+	color: var(--logo-text-color);
+}
+
+.simbai-brand {
+	display: flex;
+	gap: .65rem;
+	align-items: center;
+	color: var(--logo-text-color);
+	line-height: 1;
+
+	svg {
+		flex: none;
+		inline-size: 2.4rem;
+		block-size: 2.4rem;
+	}
+
+	strong, small {
+		display: block;
+	}
+
+	strong {
+		color: inherit;
+		font-size: 1.2rem;
+		font-weight: 800;
+		letter-spacing: .08em;
+	}
+
+	small {
+		margin-block-start: .24rem;
+		color: var(--text-muted);
+		font-size: .56rem;
+		font-weight: 700;
+		letter-spacing: .17em;
+		text-transform: uppercase;
+	}
 }
 </style>

@@ -251,7 +251,7 @@ function handleEnter(e: KeyboardEvent) {
 		return
 	}
 
-	if (e.isComposing) {
+	if (e.isComposing || e.keyCode === 229) {
 		return
 	}
 
