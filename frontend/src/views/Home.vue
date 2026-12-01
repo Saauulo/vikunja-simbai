@@ -365,25 +365,9 @@ function handleClearLabelFilter() {
 .overview-tasks {
 	inline-size: 100%;
 
-	:deep(.title) {
-		font-family: $family-sans-serif;
+	:deep(.tasks-title) {
 		font-size: 1.05rem;
-		font-weight: 700 !important;
 		letter-spacing: -.02em;
-	}
-
-	:deep(.tasks-empty) {
-		margin-block-start: 0;
-		padding: 1.25rem 1rem;
-		border: 1px dashed var(--border);
-		border-radius: .75rem;
-		background: var(--white);
-		color: var(--text-muted);
-		font-size: .9rem;
-	}
-
-	:deep(.llama-cool) {
-		display: none;
 	}
 }
 

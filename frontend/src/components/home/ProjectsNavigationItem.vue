@@ -20,6 +20,7 @@
 				/>
 			</BaseButton>
 			<BaseButton
+				v-tooltip="{content: getProjectTitle(project), triggers: ['hover', 'focus'], delay: {show: 450, hide: 0}}"
 				:to="{ name: 'project.index', params: { projectId: project.id} }"
 				class="list-menu-link"
 				:class="{'router-link-exact-active': currentProject?.id === project.id}"

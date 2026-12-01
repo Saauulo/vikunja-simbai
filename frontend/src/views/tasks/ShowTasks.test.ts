@@ -71,7 +71,7 @@ describe('Upcoming filters', () => {
 		const wrapper = await mountUpcoming()
 		await flushPromises()
 		expect(sdk.tasksList).toHaveBeenCalledTimes(1)
-		expect(lastQuery().filter).toBe("done = false && due_date < 'now/d+1d' && due_date > 'now/d'")
+		expect(lastQuery().filter).toBe("done = false && due_date < 'now/d+1d' && due_date >= 'now/d'")
 
 		await wrapper.setProps({showOverdue: true})
 		await flushPromises()
@@ -81,7 +81,7 @@ describe('Upcoming filters', () => {
 		await wrapper.setProps({showOverdue: false})
 		await flushPromises()
 		expect(sdk.tasksList).toHaveBeenCalledTimes(3)
-		expect(lastQuery().filter).toBe("done = false && due_date < 'now/d+1d' && due_date > 'now/d'")
+		expect(lastQuery().filter).toBe("done = false && due_date < 'now/d+1d' && due_date >= 'now/d'")
 	})
 
 	it('reloads tasks when undated tasks are enabled and disabled', async () => {

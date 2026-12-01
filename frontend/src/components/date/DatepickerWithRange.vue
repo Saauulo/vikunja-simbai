@@ -4,32 +4,56 @@
 		:sheet-title="$t('misc.dateRange')"
 		:selections="selections"
 	>
-		<template #trigger="{toggle}">
+		<template #trigger="{toggle, isOpen}">
 			<slot
 				name="trigger"
 				:toggle="toggle"
+				:is-open="isOpen"
 				:button-text="buttonText"
 			/>
 		</template>
 		<template #default>
-			<div class="date-fields">
-				<label class="label">
-					{{ $t('input.datepickerRange.from') }}
-					<input
-						v-model="from"
-						class="input"
-						type="text"
-					>
-				</label>
-				<label class="label">
-					{{ $t('input.datepickerRange.to') }}
-					<input
-						v-model="to"
-						class="input"
-						type="text"
-					>
-				</label>
-			</div>
+			<component
+				:is="calendarDays ? 'form' : 'div'"
+				@submit.prevent="applyCalendarRange"
+			>
+				<div class="date-fields">
+					<label class="label">
+						{{ $t('input.datepickerRange.from') }}
+						<input
+							v-model="from"
+							class="input"
+							type="text"
+							:aria-invalid="calendarRangeError || undefined"
+						>
+					</label>
+					<label class="label">
+						{{ $t('input.datepickerRange.to') }}
+						<input
+							v-model="to"
+							class="input"
+							type="text"
+							:aria-invalid="calendarRangeError || undefined"
+						>
+					</label>
+				</div>
+				<p
+					v-if="calendarRangeError"
+					class="calendar-range-error"
+					role="alert"
+				>
+					{{ $t('input.datepickerRange.invalidRange') }}
+				</p>
+				<XButton
+					v-if="calendarDays"
+					type="submit"
+					variant="secondary"
+					class="apply-range"
+					:shadow="false"
+				>
+					{{ $t('input.datepickerRange.applyRange') }}
+				</XButton>
+			</component>
 
 			<CalendarMonth
 				mode="range"
@@ -48,6 +72,11 @@ import {useI18n} from 'vue-i18n'
 import {parseDateOrString} from '@/helpers/time/parseDateOrString'
 import {formatDate} from '@/helpers/time/formatDate'
 import {parseDateMath} from '@/helpers/time/parseDateMath'
+import {
+	isCalendarRangeOrdered,
+	parseCalendarDate,
+	parseCalendarRangeInput,
+} from '@/helpers/time/calendarDateRange'
 
 import {useRangePick} from '@/composables/useRangePick'
 
@@ -61,8 +90,10 @@ const props = withDefaults(defineProps<{
 		dateFrom: Date | string | null,
 		dateTo: Date | string | null,
 	},
+	calendarDays?: boolean,
 }>(), {
 	modelValue: () => ({dateFrom: null, dateTo: null}),
+	calendarDays: false,
 })
 
 const emit = defineEmits<{
@@ -76,15 +107,15 @@ const {t} = useI18n({useScope: 'global'})
 
 const from = ref('')
 const to = ref('')
+const calendarRangeError = ref(false)
 
-watch(
-	() => props.modelValue,
-	newValue => {
-		from.value = typeof newValue.dateFrom === 'string' ? newValue.dateFrom : (newValue.dateFrom?.toISOString() ?? '')
-		to.value = typeof newValue.dateTo === 'string' ? newValue.dateTo : (newValue.dateTo?.toISOString() ?? '')
-	},
-	{immediate: true},
-)
+function syncFields() {
+	const {dateFrom, dateTo} = props.modelValue
+	from.value = typeof dateFrom === 'string' ? dateFrom : (dateFrom?.toISOString() ?? '')
+	to.value = typeof dateTo === 'string' ? dateTo : (dateTo?.toISOString() ?? '')
+}
+
+watch(() => props.modelValue, syncFields, {immediate: true})
 
 function emitChanged() {
 	const args = {
@@ -94,16 +125,34 @@ function emitChanged() {
 	emit('update:modelValue', args)
 }
 
-watch(() => from.value, emitChanged)
-watch(() => to.value, emitChanged)
+watch([from, to], () => {
+	calendarRangeError.value = false
+	if (!props.calendarDays) emitChanged()
+})
+
+function applyCalendarRange() {
+	if (!props.calendarDays) return
+
+	const start = parseCalendarRangeInput(from.value)
+	const end = parseCalendarRangeInput(to.value)
+	if (!start || !end || !isCalendarRangeOrdered(start, end)) {
+		calendarRangeError.value = true
+		return
+	}
+
+	emit('update:modelValue', {dateFrom: start, dateTo: end})
+	isPopupOpen.value = false
+}
 
 function asDate(value: string): Date | null {
+	if (props.calendarDays && parseCalendarDate(value)) return parseDateMath(value)
 	const parsed = parseDateOrString(value, null)
 	return parsed instanceof Date ? parsed : parseDateMath(value)
 }
 
 // Datemath ends are exclusive (`now/d+1d` is tomorrow 00:00), so step back into the last included day.
 function asEndDate(value: string): Date | null {
+	if (props.calendarDays && parseCalendarDate(value)) return parseDateMath(value)
 	const parsed = parseDateOrString(value, null)
 	if (parsed instanceof Date) {
 		return parsed
@@ -113,14 +162,20 @@ function asEndDate(value: string): Date | null {
 }
 
 const isPopupOpen = ref(false)
+watch(isPopupOpen, open => {
+	if (props.calendarDays && open) {
+		syncFields()
+		calendarRangeError.value = false
+	}
+})
 
 const {rangeStart, rangeEnd, pickDay, reset: resetPendingRange} = useRangePick(
 	() => asDate(from.value),
 	() => asEndDate(to.value),
 	(start, end) => {
-		// Inclusive end: a range ending "Sep 22" should cover the whole 22nd.
-		from.value = formatDate(start, 'YYYY-MM-DD 00:00')
-		to.value = formatDate(end, 'YYYY-MM-DD 23:59')
+		from.value = formatDate(start, props.calendarDays ? 'YYYY-MM-DD' : 'YYYY-MM-DD 00:00')
+		to.value = formatDate(end, props.calendarDays ? 'YYYY-MM-DD' : 'YYYY-MM-DD 23:59')
+		if (props.calendarDays) applyCalendarRange()
 	},
 	isPopupOpen,
 )
@@ -136,6 +191,7 @@ function setDateRange(range: string[] | null) {
 
 	from.value = range[0] ?? ''
 	to.value = range[1] ?? ''
+	if (props.calendarDays) emitChanged()
 }
 
 const customRangeActive = computed<boolean>(() => {
@@ -185,6 +241,17 @@ const buttonText = computed<string>(() => {
 
 	.label {
 		flex: 1;
+		min-inline-size: 0;
 	}
+}
+
+.apply-range {
+	margin-block-end: .75rem;
+	text-transform: none;
+}
+
+.calendar-range-error {
+	margin-block-end: .5rem;
+	color: var(--danger);
 }
 </style>

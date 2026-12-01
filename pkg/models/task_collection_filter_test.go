@@ -515,6 +515,16 @@ func TestDateFilterTimezone(t *testing.T) {
 		assert.Equal(t, time.UTC, got.Location(), "filter boundary must be in UTC, got %s", got.Location())
 		assert.Equal(t, "2026-07-15 07:00:00", got.Format("2006-01-02 15:04:05"))
 	})
+
+	t.Run("quoted datemath with an absolute anchor", func(t *testing.T) {
+		filters, err := getTaskFiltersFromFilterString(
+			"done = false && due_date < '2026-07-15||+1d'",
+			"America/Los_Angeles",
+		)
+		require.NoError(t, err)
+		require.Len(t, filters, 2)
+		assert.Equal(t, time.Date(2026, 7, 16, 7, 0, 0, 0, time.UTC), filters[1].value)
+	})
 }
 
 // A date filter boundary must never be normalized to a year below 1: MySQL's
