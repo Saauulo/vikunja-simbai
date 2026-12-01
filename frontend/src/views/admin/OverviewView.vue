@@ -1,6 +1,22 @@
 <template>
 	<Card :title="$t('navigation.overview')">
 		<div class="admin-overview">
+			<div class="admin-toolbar">
+				<XButton
+					variant="secondary"
+					:loading="isFetching"
+					:disabled="isFetching"
+					@click="refetch()"
+				>
+					{{ $t('simbai.refresh') }}
+				</XButton>
+			</div>
+			<p
+				v-if="isError"
+				role="alert"
+			>
+				{{ $t('simbai.adminError') }}
+			</p>
 			<p v-if="loading">
 				{{ $t('misc.loading') }}
 			</p>
@@ -10,7 +26,9 @@
 			>
 				<div class="admin-overview__card">
 					<h2 class="admin-overview__card-title">
-						{{ $t('admin.labels.users') }}
+						<RouterLink :to="{name: 'admin.users'}">
+							{{ $t('admin.labels.users') }}
+						</RouterLink>
 					</h2>
 					<p class="admin-overview__card-value">
 						{{ data.users }}
@@ -18,7 +36,9 @@
 				</div>
 				<div class="admin-overview__card">
 					<h2 class="admin-overview__card-title">
-						{{ $t('project.projects') }}
+						<RouterLink :to="{name: 'admin.projects'}">
+							{{ $t('project.projects') }}
+						</RouterLink>
 					</h2>
 					<p class="admin-overview__card-value">
 						{{ data.projects }}
@@ -62,6 +82,20 @@
 					<p class="admin-overview__card-value admin-overview__card-value--version">
 						{{ configStore.version }}
 					</p>
+				</div>
+				<div class="admin-overview__card admin-overview__card--wide">
+					<h2 class="admin-overview__card-title">
+						{{ $t('simbai.access') }}
+					</h2>
+					<dl class="admin-overview__kv">
+						<template
+							v-for="entry in accessSettings"
+							:key="entry.label"
+						>
+							<dt>{{ $t(entry.label) }}</dt>
+							<dd>{{ $t(entry.enabled ? 'simbai.enabled' : 'simbai.disabled') }}</dd>
+						</template>
+					</dl>
 				</div>
 				<div class="admin-overview__card admin-overview__card--wide">
 					<h2 class="admin-overview__card-title">
@@ -141,7 +175,15 @@ import {useConfigStore} from '@/stores/config'
 
 const configStore = useConfigStore()
 
-const {data, isPending: loading} = useQuery(adminOverviewQuery())
+const {data, isPending: loading, isError, isFetching, refetch} = useQuery(adminOverviewQuery())
+
+const accessSettings = computed(() => [
+	{label: 'simbai.localAuth', enabled: configStore.auth.local.enabled},
+	{label: 'simbai.ldap', enabled: configStore.auth.ldap.enabled},
+	{label: 'simbai.oidc', enabled: configStore.auth.openid_connect.enabled},
+	{label: 'simbai.totp', enabled: configStore.totp_enabled},
+	{label: 'simbai.shareLinks', enabled: configStore.link_sharing_enabled},
+])
 
 const expiresInDays = computed<number | null>(() => {
 	const expires_at = data.value?.license?.expires_at
@@ -158,6 +200,12 @@ const totalShares = computed<number>(() => {
 </script>
 
 <style lang="scss" scoped>
+.admin-toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin-block-end: 1rem;
+}
+
 .admin-overview__grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));

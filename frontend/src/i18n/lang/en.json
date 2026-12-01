@@ -1,5 +1,17 @@
 {
   "simbai": {
+    "listError": "Could not load the list.",
+    "ldap": "LDAP",
+    "oidc": "OpenID Connect",
+    "source": "Source code",
+    "refresh": "Refresh summary",
+    "adminError": "Could not update the summary. Try refreshing it again.",
+    "access": "Access and sharing",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "localAuth": "Local sign-in",
+    "totp": "Two-factor authentication available",
+    "shareLinks": "Public share links",
     "workspace": "Workspace",
     "headline": "Good work starts here.",
     "description": "Plan projects, prioritize tasks and keep the team on the same page.",

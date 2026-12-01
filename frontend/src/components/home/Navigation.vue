@@ -140,7 +140,6 @@
 
 		<PoweredByLink
 			class="sidebar-attribution"
-			utm-medium="navigation"
 		/>
 
 		<div

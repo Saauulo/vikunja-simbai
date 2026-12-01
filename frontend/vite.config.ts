@@ -149,6 +149,15 @@ function getBuildConfig(env: Record<string, string>) {
 				// we don't need to optimize them again.
 				svgo: false,
 			}),
+			{
+				name: 'simbai-locale-branding',
+				enforce: 'post',
+				transform(source: string, id: string) {
+					if (!id.includes('virtual:intlify-i18n-') && !(id.startsWith(pathSrc + '/i18n/lang/') && id.endsWith('.json'))) return
+					// Apply the brand to bundled copy before interpolation of user content.
+					return source.replace(/\bVikunja\b/g, 'SIMBAI').replaceAll("frederic{'@'}vikunja.io", "alba{'@'}example.org")
+				},
+			},
 			VueI18nPlugin({
 				// TODO: only install needed stuff
 				// Whether to install the full set of APIs, components, etc. provided by Vue I18n.
@@ -171,9 +180,10 @@ function getBuildConfig(env: Record<string, string>) {
 				injectRegister: false,
 				useCredentials: true,
 				manifest: {
-					name: 'Vikunja',
-					short_name: 'Vikunja',
-					theme_color: '#1973ff',
+					name: 'SIMBAI Workspace',
+					description: 'SIMBAI Workspace',
+					short_name: 'SIMBAI',
+					theme_color: '#5444d0',
 					icons: [
 						{
 							src: './images/icons/android-chrome-192x192.png',

@@ -1,24 +1,11 @@
 <template>
-	<BaseButton
+	<a
 		class="menu-bottom-link"
-		:href="computedUrl"
-		target="_blank"
+		href="https://github.com/Saauulo/vikunja-simbai"
 	>
-		{{ $t('misc.poweredBy') }}
-	</BaseButton>
+		SIMBAI · {{ $t('simbai.source') }}
+	</a>
 </template>
-
-<script setup lang="ts">
-import {computed} from 'vue'
-import BaseButton from '@/components/base/BaseButton.vue'
-import {POWERED_BY as poweredByUrl} from '@/urls'
-
-const props = defineProps<{
-	utmMedium: string;
-}>()
-
-const computedUrl = computed(() => `${poweredByUrl}&utm_medium=${props.utmMedium}`)
-</script>
 
 <style lang="scss">
 .menu-bottom-link {

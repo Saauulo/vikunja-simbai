@@ -6,6 +6,7 @@
 					v-model="searchTerm"
 					type="text"
 					:placeholder="$t('admin.searchUsersPlaceholder')"
+					:aria-label="$t('admin.searchUsersPlaceholder')"
 					@input="onSearch"
 				/>
 				<XButton
@@ -20,6 +21,18 @@
 			<p v-if="loading">
 				{{ $t('misc.loading') }}
 			</p>
+			<div
+				v-else-if="isError"
+				role="alert"
+			>
+				{{ $t('simbai.listError') }}
+				<XButton
+					variant="secondary"
+					@click="refetch()"
+				>
+					{{ $t('loadingError.tryAgain') }}
+				</XButton>
+			</div>
 			<template v-else>
 				<div class="admin-users__table">
 					<table class="table has-actions is-striped is-hoverable is-fullwidth">
@@ -34,6 +47,11 @@
 							</tr>
 						</thead>
 						<tbody>
+							<tr v-if="!users.length">
+								<td colspan="6">
+									{{ $t('filters.noResults') }}
+								</td>
+							</tr>
 							<tr
 								v-for="u in users"
 								:key="u.id"
@@ -44,6 +62,10 @@
 										:user="u"
 										:avatar-size="27"
 									/>
+									<span
+										v-if="u.is_admin"
+										class="tag"
+									>{{ $t('admin.users.isAdminLabel') }}</span>
 								</td>
 								<td class="is-breakable">
 									<BreakableText :text="u.email ?? ''" />
@@ -368,7 +390,7 @@ const currentUserId = computed(() => authStore.info?.id)
 const searchTerm = ref('')
 const search = ref('')
 const currentPage = ref(1)
-const {data, isPending: loading} = useQuery(computed(() => adminUsersQuery(search.value, currentPage.value)))
+const {data, isError, refetch, isPending: loading} = useQuery(computed(() => adminUsersQuery(search.value, currentPage.value)))
 const users = computed(() => (data.value?.items ?? []).filter((u): u is AdminUserRow => u.id !== undefined))
 const totalPages = computed(() => data.value?.total_pages ?? 1)
 const createMutation = useCreateAdminUserMutation()
