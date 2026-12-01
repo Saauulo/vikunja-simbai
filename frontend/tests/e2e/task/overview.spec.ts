@@ -160,7 +160,7 @@ test.describe('Home Page Task Overview', () => {
 		await expect(page.locator('[data-cy="showTasks"] .card .task').last()).toContainText(newTaskTitle, {timeout: 10000})
 	})
 
-	test('Should show the cta buttons for new project when there are no tasks', async ({authenticatedPage: page}) => {
+	test('Offers to import data when the overview is empty', async ({authenticatedPage: page}) => {
 		// Need a project so that ShowTasks renders (which sets tasksLoaded=true),
 		// but no tasks so the ImportHint becomes visible.
 		const project = (await ProjectFactory.create())[0]
@@ -168,15 +168,16 @@ test.describe('Home Page Task Overview', () => {
 
 		await page.goto('/')
 
-		await expect(page.locator('.home.app-content .content')).toContainText('Import your projects and tasks from other services into Vikunja:')
+		await expect(page.getByTestId('showTasks').getByText('Nothing to do', {exact: false})).toBeVisible()
+		await expect(page.getByRole('link', {name: 'Import your data into SIMBAI'})).toBeVisible()
 	})
 
-	test('Should not show the cta buttons for new project when there are tasks', async ({authenticatedPage: page, apiContext}) => {
+	test('Shows tasks without an import prompt when the overview has tasks', async ({authenticatedPage: page, apiContext}) => {
 		await seedTasks(apiContext)
 
 		await page.goto('/')
 
-		await expect(page.locator('.home.app-content .content')).not.toContainText('You can create a new project for your new tasks:')
-		await expect(page.locator('.home.app-content .content')).not.toContainText('Or import your projects and tasks from other services into Vikunja:')
+		await expect(page.getByTestId('showTasks').getByRole('link', {name: 'Test Task 0', exact: true})).toBeVisible()
+		await expect(page.getByRole('link', {name: 'Import your data into SIMBAI'})).toHaveCount(0)
 	})
 })

@@ -11,10 +11,11 @@
 			:sheet-title="sheetTitle"
 			@update:open="isOpen => $emit('update:open', isOpen)"
 		>
-			<template #trigger="{toggle}">
+			<template #trigger="{toggle, isOpen}">
 				<slot
 					name="trigger"
 					:toggle="toggle"
+					:is-open="isOpen"
 				/>
 			</template>
 			<template #content="{isOpen}">
@@ -90,7 +91,7 @@ defineEmits<{
 }>()
 
 defineSlots<{
-	trigger(props: {toggle: () => boolean}): void
+	trigger(props: {toggle: () => boolean, isOpen: boolean}): void
 	default(): void
 }>()
 

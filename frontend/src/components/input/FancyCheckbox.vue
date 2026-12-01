@@ -10,7 +10,11 @@
 		:aria-label="ariaLabel"
 		@update:modelValue="value => emit('update:modelValue', value)"
 	>
-		<CheckboxIcon class="fancy-checkbox__icon" />
+		<CheckboxIcon
+			class="fancy-checkbox__icon"
+			aria-hidden="true"
+			focusable="false"
+		/>
 		<span
 			v-if="$slots.default"
 			class="fancy-checkbox__content"

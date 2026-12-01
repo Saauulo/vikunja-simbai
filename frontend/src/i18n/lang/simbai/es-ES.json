@@ -26,6 +26,38 @@
     "search": "Buscar",
     "planGuide": "Cómo configurar el plan de esta instancia"
   },
+  "task": {
+    "show": {
+      "noDates": "Incluir tareas sin fecha",
+      "noTasksInRange": "No hay tareas en este rango.",
+      "loadError": "No se pudieron cargar las tareas.",
+      "refreshError": "No se pudieron actualizar las tareas."
+    }
+  },
+  "project": {
+    "myOpenTasksFilterTitle": "Mis tareas abiertas"
+  },
+  "timeTracking": {
+    "title": "Registro de tiempo"
+  },
+  "sharing": {
+    "retry": "Reintentar"
+  },
+  "misc": {
+    "dateRange": "Rango de fechas",
+    "pagination": "Paginación",
+    "goToPage": "Ir a la página {page}"
+  },
+  "input": {
+    "datepickerRange": {
+      "fromto": "Del {from} al {to}",
+      "applyRange": "Aplicar rango",
+      "invalidRange": "Introduce dos fechas válidas en orden.",
+      "ranges": {
+        "next7Days": "Próximos 7 días"
+      }
+    }
+  },
   "filters": {
     "noResults": "Sin resultados"
   },

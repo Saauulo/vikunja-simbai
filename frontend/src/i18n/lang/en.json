@@ -991,6 +991,8 @@
     "skipToContent": "Skip to main content",
     "sortBy": "Sort by",
     "dateRange": "Date range",
+    "pagination": "Pagination",
+    "goToPage": "Goto page {page}",
     "notSet": "Not set",
     "user": "User"
   },
@@ -1122,6 +1124,8 @@
       "to": "To",
       "from": "From",
       "fromto": "{from} to {to}",
+      "applyRange": "Apply range",
+      "invalidRange": "Enter a valid start and end date in order.",
       "date": "Date",
       "ranges": {
         "today": "Today",
@@ -1213,6 +1217,9 @@
       "fromuntil": "Tasks from {from} until {until}",
       "select": "Select a date range",
       "noTasks": "Nothing to do — Have a nice day!",
+      "noTasksInRange": "No tasks in this date range.",
+      "loadError": "Could not load tasks.",
+      "refreshError": "Could not refresh tasks.",
       "filterByLabel": "Filtering by label {label}",
       "clearLabelFilter": "Clear label filter",
       "savedFilterIgnored": "Your saved homepage filter is not applied while viewing tasks by label."

@@ -245,7 +245,8 @@ func replaceFilterOperators(filter string) string {
 func preprocessFilterString(filter string) string {
 	filter = replaceFilterOperators(filter)
 
-	re := regexp.MustCompile(`(\w+)\s*(>=|<=|!=|~|\?=|\?!=|=|>|<)\s*([^&|()]+)`)
+	// Consume a quoted value before looking for joins or parentheses inside bare values.
+	re := regexp.MustCompile(`(\w+)\s*(>=|<=|!=|~|\?=|\?!=|=|>|<)\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[^&|()]+)`)
 	return re.ReplaceAllStringFunc(filter, func(match string) string {
 		parts := re.FindStringSubmatch(match)
 		if len(parts) != 4 {

@@ -50,6 +50,20 @@ pnpm run build
 pnpm run lint
 ```
 
+## Próximas en SIMBAI
+
+- La vista abre los próximos siete días. El rango, las dos casillas y la página pueden compartirse mediante la URL de `/tasks/by/upcoming`. Cambiar un filtro vuelve a la primera página.
+- Las fechas de calendario se guardan como `YYYY-MM-DD`. La API compara desde el inicio del primer día, incluido, hasta el inicio del día siguiente al último, excluido. Usa la zona horaria de la cuenta o la del servidor si la cuenta carece de una. Las horas explícitas y los rangos relativos mantienen el límite final exclusivo.
+- «Mostrar tareas vencidas» amplía la búsqueda a las tareas anteriores al comienzo del rango. «Incluir tareas sin fecha» añade las tareas pendientes que carecen de vencimiento.
+- El calendario aplica el rango al seleccionar los dos días. Para editar las fechas como texto, usa «Aplicar rango» o Intro. Se admiten expresiones como `now/d+1d` y `2026-04-02||+2d`. Los campos inválidos conservan el filtro aplicado.
+- El mensaje de lista vacía se muestra tras una consulta satisfactoria. Si la carga falla, la vista permite reintentar. Si falla una actualización, conserva las tareas ya cargadas.
+
+Desde la raíz del repositorio, la prueba de navegador levanta la API y una base SQLite aislada.
+
+```shell
+mage test:e2e "tests/e2e/task/upcoming-date-range.spec.ts tests/e2e/task/overview.spec.ts"
+```
+
 ## License
 
 This project is licensed under the AGPL-3.0-or-later license. See the [LICENSE](LICENSE) file for details.
