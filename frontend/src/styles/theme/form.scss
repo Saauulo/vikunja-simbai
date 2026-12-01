@@ -1,3 +1,9 @@
+.input,
+.textarea,
+.select select {
+  border-radius: var(--control-radius);
+}
+
 .field.has-addons .button {
   height: 2.5rem;
   margin-inline-start: 0 !important;

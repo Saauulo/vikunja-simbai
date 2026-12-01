@@ -1,0 +1,49 @@
+{
+  "simbai": {
+    "workspace": "Espacio de trabajo",
+    "headline": "Tu equipo, en un solo lugar.",
+    "description": "Organiza los proyectos y decide con tu equipo qué tareas van primero.",
+    "overviewDescription": "Retoma tus proyectos y elige tu próxima tarea.",
+    "quickLinks": "Accesos rápidos",
+    "startProject": "Crea un proyecto para empezar a organizar tus tareas.",
+    "home": "Inicio de SIMBAI",
+    "publicRegistration": "Registro público",
+    "open": "Abierto",
+    "closed": "Cerrado",
+    "accountLimit": "Límite de cuentas",
+    "search": "Buscar",
+    "planGuide": "Cómo configurar el plan de esta instancia"
+  },
+  "filters": {
+    "noResults": "Sin resultados"
+  },
+  "admin": {
+    "inviteLinks": {
+      "unlimited": "Sin límite",
+      "title": "Invitaciones"
+    },
+    "title": "Administración",
+    "labels": {
+      "users": "Usuarios",
+      "tasks": "Tareas"
+    },
+    "overview": {
+      "shares": "Accesos compartidos",
+      "linkSharesShort": "por enlace",
+      "teamSharesShort": "de equipo",
+      "userSharesShort": "de usuario",
+      "version": "Versión",
+      "license": "Plan de la instancia",
+      "licenseValidUntil": "Válido hasta",
+      "licenseExpiresIn": "en {days} días",
+      "licenseLastVerified": "Última comprobación",
+      "licenseNever": "nunca",
+      "licenseLastCheckFailed": "falló la última comprobación",
+      "licenseFeatures": "Funciones",
+      "licenseInstance": "ID de la instancia"
+    }
+  },
+  "trash": {
+    "title": "Papelera"
+  }
+}

@@ -38,8 +38,43 @@ function openQuickActions() {
 	<BaseButton
 		class="trigger-button"
 		:title="$t('keyboardShortcuts.quickSearch')"
+		:aria-label="$t('keyboardShortcuts.quickSearch')"
 		@click="openQuickActions"
 	>
 		<Icon icon="search" />
+		<span class="search-caption">{{ $t('simbai.search') }}</span>
+		<kbd aria-hidden="true">{{ isAppleDevice() ? '⌘ K' : 'Ctrl K' }}</kbd>
 	</BaseButton>
 </template>
+
+<style lang="scss" scoped>
+.search-caption,
+kbd {
+	display: none;
+}
+
+@media screen and (min-width: $desktop) {
+	.trigger-button {
+		display: flex;
+		align-items: center;
+		align-self: center;
+		gap: .6rem;
+		padding: .45rem .7rem;
+		border: 1px solid var(--card-border-color);
+		border-radius: var(--control-radius);
+		background: var(--panel-heading);
+	}
+
+	.search-caption,
+	kbd {
+		display: inline;
+		color: var(--text);
+		font-size: .85rem;
+	}
+
+	kbd {
+		color: var(--text-muted);
+		font-size: .7rem;
+	}
+}
+</style>

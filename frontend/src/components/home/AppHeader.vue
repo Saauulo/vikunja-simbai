@@ -261,7 +261,8 @@ $user-dropdown-width-mobile: 5rem;
 	white-space: nowrap;
 
 	@media screen and (min-width: $tablet) {
-		font-size: 1.75rem;
+		font-size: 1.2rem;
+		font-weight: 650;
 	}
 }
 

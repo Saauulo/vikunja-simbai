@@ -102,7 +102,7 @@ const showLoading = useDelayedLoading(() => props.loading)
 	// Default/Primary variant colors
 	background-color: var(--primary);
 	color: var(--button-text-color);
-	border-radius: $radius;
+	border-radius: var(--control-radius);
 
 	[dir="rtl"] & {
 		flex-direction: row-reverse;
@@ -276,7 +276,7 @@ const showLoading = useDelayedLoading(() => props.loading)
 }
 
 .is-small {
-	border-radius: $radius;
+	border-radius: var(--control-radius);
 }
 
 .underline-none {

@@ -6,7 +6,13 @@
     "overviewDescription": "Pick up where you left off and decide what to tackle next.",
     "quickLinks": "Quick links",
     "startProject": "Create a project to start organizing tasks.",
-    "home": "SIMBAI home"
+    "home": "SIMBAI home",
+    "publicRegistration": "Public registration",
+    "open": "Open",
+    "closed": "Closed",
+    "accountLimit": "Account limit",
+    "search": "Search",
+    "planGuide": "How to configure this instance’s plan"
   },
   "home": {
     "welcomeNight": "Good Night {username}!",

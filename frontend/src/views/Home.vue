@@ -294,7 +294,7 @@ function handleClearLabelFilter() {
 	min-inline-size: 0;
 	padding: clamp(1rem, 2.5cqi, 1.4rem);
 	border: 1px solid var(--border);
-	border-radius: .85rem;
+	border-radius: var(--panel-radius);
 	background: var(--white);
 
 	h2 {

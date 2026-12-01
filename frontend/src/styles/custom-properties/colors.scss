@@ -192,6 +192,9 @@
   --site-background: #f7f7fb;
   --workspace-accent: #4b38bd;
   --workspace-tint: #eeebff;
+  --panel-radius: .875rem;
+  --control-radius: .55rem;
+  --panel-heading: color-mix(in srgb, var(--scheme-main) 94%, var(--workspace-accent));
   --workspace-gradient: linear-gradient(135deg, #211b43 10%, #3b2c74 57%, #5a45a5);
 
   // Muted body text (metadata, counts) darkened from --grey-500 to clear 4.5:1 on both white and --grey-100
@@ -324,7 +327,7 @@
       --button-focus-color: var(--grey-600);
 
       // Custom color variables we need to override
-      --card-border-color: hsla(var(--grey-100-hsl), 0.3);
+      --card-border-color: var(--grey-200);
       --logo-text-color: var(--grey-700);
       --site-background: #151426;
       --workspace-accent: #d2c8ff;

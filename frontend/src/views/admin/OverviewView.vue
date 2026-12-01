@@ -68,6 +68,12 @@
 						{{ $t('admin.overview.license') }}
 					</h2>
 					<dl class="admin-overview__kv">
+						<dt>{{ $t('simbai.publicRegistration') }}</dt>
+						<dd>{{ configStore.auth.local.registration_enabled ? $t('simbai.open') : $t('simbai.closed') }}</dd>
+						<template v-if="data.license?.max_users != null">
+							<dt>{{ $t('simbai.accountLimit') }}</dt>
+							<dd>{{ data.license.max_users || $t('admin.inviteLinks.unlimited') }}</dd>
+						</template>
 						<dt>{{ $t('admin.overview.licenseValidUntil') }}</dt>
 						<dd>
 							<TimeDisplay
@@ -106,11 +112,11 @@
 					</dl>
 					<p class="admin-overview__card-action">
 						<a
-							href="https://console.vikunja.io"
+							href="https://github.com/Saauulo/vikunja-simbai/blob/main/licencias.md"
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							{{ $t('admin.overview.licenseManage') }}
+							{{ $t('simbai.planGuide') }}
 							<Icon
 								icon="arrow-up-right-from-square"
 								class="admin-overview__external-icon"
@@ -154,7 +160,7 @@ const totalShares = computed<number>(() => {
 <style lang="scss" scoped>
 .admin-overview__grid {
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 	gap: 1rem;
 }
 
@@ -174,12 +180,12 @@ const totalShares = computed<number>(() => {
 	position: relative;
 	background: var(--white);
 	border: 1px solid var(--grey-200);
-	border-radius: 6px;
+	border-radius: var(--panel-radius);
 	padding: 1.25rem;
 }
 
 .admin-overview__card:not(.admin-overview__card--wide) {
-	min-block-size: 7.5rem;
+	min-block-size: 6rem;
 }
 
 .admin-overview__card--version {
@@ -195,8 +201,10 @@ const totalShares = computed<number>(() => {
 }
 
 .admin-overview__card-value {
-	font-size: 1.75rem;
-	font-weight: 600;
+	font-size: 2rem;
+	font-weight: 700;
+	color: var(--workspace-accent);
+	font-variant-numeric: tabular-nums;
 }
 
 .admin-overview__card-value--version {
@@ -211,7 +219,16 @@ const totalShares = computed<number>(() => {
 
 .admin-overview__kv {
 	display: grid;
-	grid-template-columns: max-content 1fr;
+	grid-template-columns: fit-content(45%) minmax(0, 1fr);
+	overflow-wrap: anywhere;
+
+	@media screen and (width <= 36rem) {
+		grid-template-columns: minmax(0, 1fr);
+
+		dt:not(:first-child) {
+			margin-block-start: .5rem;
+		}
+	}
 	column-gap: 1rem;
 	row-gap: 0.25rem;
 	margin-block-start: 1rem;
@@ -237,13 +254,10 @@ const totalShares = computed<number>(() => {
 }
 
 .admin-overview__shares-breakdown {
-	position: absolute;
-	inset-block-end: 1.25rem;
-	inset-inline: 1.25rem;
-	margin: 0;
+	margin: .5rem 0 0;
 	font-size: 0.75rem;
 	color: var(--grey-500);
-	text-align: end;
+	text-align: start;
 }
 
 .admin-overview__external-icon {

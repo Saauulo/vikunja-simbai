@@ -16,6 +16,13 @@
 			:style="{'background-image': background ? `url(${background})` : undefined}"
 		/>
 		<span
+			v-if="!project.is_archived && !blurHashUrl && !background"
+			class="project-symbol"
+			aria-hidden="true"
+		>
+			<Icon :icon="project.id < -1 ? 'filter' : project.id === -1 ? 'star' : 'layer-group'" />
+		</span>
+		<span
 			v-if="project.is_archived"
 			class="is-archived"
 		>{{ $t('project.archived') }}</span>
@@ -117,7 +124,8 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	--project-card-padding: 1rem;
 	background: var(--white);
 	padding: var(--project-card-padding);
-	border-radius: $radius;
+	border: 1px solid var(--card-border-color);
+	border-radius: var(--panel-radius);
 	box-shadow: var(--shadow-sm);
 	transition: box-shadow $transition;
 	position: relative;
@@ -162,6 +170,17 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	inset-inline-start: 0;
 }
 
+.project-symbol {
+	display: grid;
+	place-items: center;
+	align-self: flex-start;
+	inline-size: 2rem;
+	block-size: 2rem;
+	border-radius: var(--control-radius);
+	background: var(--workspace-tint);
+	color: var(--workspace-accent);
+}
+
 .is-archived {
 	font-size: .75rem;
 	float: inline-start;
@@ -170,8 +189,8 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 .project-title {
 	align-self: flex-end;
 	font-family: $vikunja-font;
-	font-weight: 400;
-	font-size: 1.5rem;
+	font-weight: 650;
+	font-size: 1.2rem;
 	line-height: var(--title-line-height);
 	color: var(--text);
 	inline-size: 100%;
@@ -257,6 +276,8 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 
 	.project-card:hover .favorite,
 	.project-card:hover .settings-dropdown,
+	.project-card:focus-within .favorite,
+	.project-card .favorite.is-favorite,
 	.project-card:focus-within .settings-dropdown,
 	.settings-dropdown:has([aria-expanded="true"]) {
 		opacity: 1;
