@@ -349,7 +349,8 @@ $task-background: var(--white);
 	display: block;
 
 	font-size: .9rem;
-	border-radius: $radius;
+	border: 1px solid var(--card-border-color);
+	border-radius: var(--control-radius);
 	background: $task-background;
 	overflow: hidden;
 

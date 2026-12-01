@@ -4,7 +4,17 @@
 		class="content loader-container"
 		:class="{'is-loading': loading}"
 	>
+		<h1 class="project-heading">
+			{{ $t('project.projects') }}
+		</h1>
 		<header class="project-header">
+			<input
+				v-model="search"
+				type="search"
+				class="input project-search"
+				:aria-label="$t('project.search')"
+				:placeholder="$t('project.search')"
+			>
 			<FancyCheckbox
 				v-model="showArchived"
 				v-cy="'show-archived-check'"
@@ -16,6 +26,8 @@
 				<XButton
 					:to="{name: 'filters.create'}"
 					icon="filter"
+					variant="secondary"
+					:shadow="false"
 				>
 					{{ $t('filters.create.title') }}
 				</XButton>
@@ -29,6 +41,13 @@
 			</div>
 		</header>
 
+		<p
+			v-if="search.trim() && !projectList.isLoading && !projects.length"
+			class="empty-results"
+			role="status"
+		>
+			{{ $t('filters.noResults') }}
+		</p>
 		<ProjectCardGrid
 			:projects="projects"
 			:show-archived="showArchived"
@@ -37,7 +56,8 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {getProjectTitle} from '@/helpers/getProjectTitle'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
@@ -56,23 +76,36 @@ useTitle(() => t('project.title'))
 const showArchived = useStorage('showArchived', false)
 
 const loading = useDelayedLoading(() => projectList.isLoading)
+const search = ref('')
 const projects = computed(() => {
-	return showArchived.value
-		? projectList.projectsArray
-		: projectList.projectsArray.filter(({is_archived}) => !is_archived)
+	const term = search.value.trim().toLocaleLowerCase()
+	return projectList.projectsArray.filter(project =>
+		(showArchived.value || !project.is_archived) &&
+		getProjectTitle(project).toLocaleLowerCase().includes(term),
+	)
 })
 </script>
 
 <style lang="scss" scoped>
+.project-heading {
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	letter-spacing: -.025em;
+}
+
 .project-header {
 	display: flex;
-	justify-content: space-between;
+	flex-wrap: wrap;
 	align-items: center;
+	padding: 1rem;
+	background: var(--scheme-main);
+	border: 1px solid var(--card-border-color);
+	border-radius: var(--panel-radius);
 	gap: 1rem;
 	margin-block-end: 1rem;
 
 	@media screen and (max-width: $tablet) {
 		flex-direction: column;
+		align-items: stretch;
 	}
 }
 
@@ -88,23 +121,19 @@ const projects = computed(() => {
 	}
 }
 
-.project:not(:first-child) {
-	margin-block-start: 1rem;
+.project-search {
+	flex: 1 1 14rem;
+	max-inline-size: 24rem;
+
+	@media screen and (max-width: $tablet) {
+		flex: none;
+		max-inline-size: none;
+	}
 }
 
-.project-title {
-	display: flex;
-	align-items: center;
-}
-
-.is-archived {
-	font-size: 0.75rem;
-	border: 1px solid var(--grey-500);
-	color: $grey !important;
-	padding: 2px 4px;
-	border-radius: 3px;
-	font-family: $vikunja-font;
-	background: var(--white-translucent);
-	margin-inline-start: .5rem;
+.empty-results {
+	text-align: center;
+	padding: 2rem;
+	color: var(--text-muted);
 }
 </style>

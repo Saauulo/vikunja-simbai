@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useColorScheme } from '@/composables/useColorScheme'
 import SimbaiMark from '@/assets/simbai-mark.svg?component'
-import LogoFullPride from '@/assets/logo-full-pride.svg?component'
 import { useAuthStore } from '@/stores/auth'
 import { useConfigStore } from '@/stores/config'
 import { useNow } from '@vueuse/core'
@@ -36,17 +35,14 @@ const CustomLogo = computed(() => {
 			alt="SIMBAI"
 			class="logo"
 		>
-		<LogoFullPride
-			v-else-if="showPrideLogo"
-			role="img"
-			aria-label="Vikunja"
-			class="logo"
-		/>
 		<div
 			v-else
 			class="simbai-brand"
 		>
-			<SimbaiMark aria-hidden="true" />
+			<SimbaiMark
+				:class="{seasonal: showPrideLogo}"
+				aria-hidden="true"
+			/>
 			<span>
 				<strong>SIMBAI</strong>
 				<small>{{ $t('simbai.workspace') }}</small>
@@ -56,6 +52,11 @@ const CustomLogo = computed(() => {
 </template>
 
 <style lang="scss" scoped>
+.seasonal {
+	border-block-end: 3px solid transparent;
+	border-image: linear-gradient(90deg, #ed554a, #f8b840, #6bb66a, #5186db, #9259bc) 1;
+}
+
 .logo {
 	max-inline-size: 168px;
 	max-block-size: 48px;

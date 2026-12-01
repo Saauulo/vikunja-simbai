@@ -101,6 +101,10 @@ export async function setLanguage(lang: SupportedLocale): Promise<SupportedLocal
 		try {
 			const messages = await import(`./lang/${lang}.json`)
 			i18n.global.setLocaleMessage(lang, messages.default)
+			if (lang === 'es-ES') {
+				const workspace = await import('./lang/simbai/es-ES.json')
+				i18n.global.mergeLocaleMessage(lang, workspace.default)
+			}
 		} catch (e) {
 			console.error(`Failed to load language ${lang}:`, e)
 			return setLanguage(getBrowserLanguage())

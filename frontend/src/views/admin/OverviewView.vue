@@ -1,6 +1,22 @@
 <template>
 	<Card :title="$t('navigation.overview')">
 		<div class="admin-overview">
+			<div class="admin-toolbar">
+				<XButton
+					variant="secondary"
+					:loading="isFetching"
+					:disabled="isFetching"
+					@click="refetch()"
+				>
+					{{ $t('simbai.refresh') }}
+				</XButton>
+			</div>
+			<p
+				v-if="isError"
+				role="alert"
+			>
+				{{ $t('simbai.adminError') }}
+			</p>
 			<p v-if="loading">
 				{{ $t('misc.loading') }}
 			</p>
@@ -10,7 +26,9 @@
 			>
 				<div class="admin-overview__card">
 					<h2 class="admin-overview__card-title">
-						{{ $t('admin.labels.users') }}
+						<RouterLink :to="{name: 'admin.users'}">
+							{{ $t('admin.labels.users') }}
+						</RouterLink>
 					</h2>
 					<p class="admin-overview__card-value">
 						{{ data.users }}
@@ -18,7 +36,9 @@
 				</div>
 				<div class="admin-overview__card">
 					<h2 class="admin-overview__card-title">
-						{{ $t('project.projects') }}
+						<RouterLink :to="{name: 'admin.projects'}">
+							{{ $t('project.projects') }}
+						</RouterLink>
 					</h2>
 					<p class="admin-overview__card-value">
 						{{ data.projects }}
@@ -65,9 +85,29 @@
 				</div>
 				<div class="admin-overview__card admin-overview__card--wide">
 					<h2 class="admin-overview__card-title">
+						{{ $t('simbai.access') }}
+					</h2>
+					<dl class="admin-overview__kv">
+						<template
+							v-for="entry in accessSettings"
+							:key="entry.label"
+						>
+							<dt>{{ $t(entry.label) }}</dt>
+							<dd>{{ $t(entry.enabled ? 'simbai.enabled' : 'simbai.disabled') }}</dd>
+						</template>
+					</dl>
+				</div>
+				<div class="admin-overview__card admin-overview__card--wide">
+					<h2 class="admin-overview__card-title">
 						{{ $t('admin.overview.license') }}
 					</h2>
 					<dl class="admin-overview__kv">
+						<dt>{{ $t('simbai.publicRegistration') }}</dt>
+						<dd>{{ configStore.auth.local.registration_enabled ? $t('simbai.open') : $t('simbai.closed') }}</dd>
+						<template v-if="data.license?.max_users != null">
+							<dt>{{ $t('simbai.accountLimit') }}</dt>
+							<dd>{{ data.license.max_users || $t('admin.inviteLinks.unlimited') }}</dd>
+						</template>
 						<dt>{{ $t('admin.overview.licenseValidUntil') }}</dt>
 						<dd>
 							<TimeDisplay
@@ -106,11 +146,11 @@
 					</dl>
 					<p class="admin-overview__card-action">
 						<a
-							href="https://console.vikunja.io"
+							href="https://github.com/Saauulo/vikunja-simbai/blob/main/licencias.md"
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							{{ $t('admin.overview.licenseManage') }}
+							{{ $t('simbai.planGuide') }}
 							<Icon
 								icon="arrow-up-right-from-square"
 								class="admin-overview__external-icon"
@@ -135,7 +175,15 @@ import {useConfigStore} from '@/stores/config'
 
 const configStore = useConfigStore()
 
-const {data, isPending: loading} = useQuery(adminOverviewQuery())
+const {data, isPending: loading, isError, isFetching, refetch} = useQuery(adminOverviewQuery())
+
+const accessSettings = computed(() => [
+	{label: 'simbai.localAuth', enabled: configStore.auth.local.enabled},
+	{label: 'simbai.ldap', enabled: configStore.auth.ldap.enabled},
+	{label: 'simbai.oidc', enabled: configStore.auth.openid_connect.enabled},
+	{label: 'simbai.totp', enabled: configStore.totp_enabled},
+	{label: 'simbai.shareLinks', enabled: configStore.link_sharing_enabled},
+])
 
 const expiresInDays = computed<number | null>(() => {
 	const expires_at = data.value?.license?.expires_at
@@ -152,9 +200,15 @@ const totalShares = computed<number>(() => {
 </script>
 
 <style lang="scss" scoped>
+.admin-toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin-block-end: 1rem;
+}
+
 .admin-overview__grid {
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 	gap: 1rem;
 }
 
@@ -174,12 +228,12 @@ const totalShares = computed<number>(() => {
 	position: relative;
 	background: var(--white);
 	border: 1px solid var(--grey-200);
-	border-radius: 6px;
+	border-radius: var(--panel-radius);
 	padding: 1.25rem;
 }
 
 .admin-overview__card:not(.admin-overview__card--wide) {
-	min-block-size: 7.5rem;
+	min-block-size: 6rem;
 }
 
 .admin-overview__card--version {
@@ -195,8 +249,10 @@ const totalShares = computed<number>(() => {
 }
 
 .admin-overview__card-value {
-	font-size: 1.75rem;
-	font-weight: 600;
+	font-size: 2rem;
+	font-weight: 700;
+	color: var(--workspace-accent);
+	font-variant-numeric: tabular-nums;
 }
 
 .admin-overview__card-value--version {
@@ -211,7 +267,16 @@ const totalShares = computed<number>(() => {
 
 .admin-overview__kv {
 	display: grid;
-	grid-template-columns: max-content 1fr;
+	grid-template-columns: fit-content(45%) minmax(0, 1fr);
+	overflow-wrap: anywhere;
+
+	@media screen and (width <= 36rem) {
+		grid-template-columns: minmax(0, 1fr);
+
+		dt:not(:first-child) {
+			margin-block-start: .5rem;
+		}
+	}
 	column-gap: 1rem;
 	row-gap: 0.25rem;
 	margin-block-start: 1rem;
@@ -237,13 +302,10 @@ const totalShares = computed<number>(() => {
 }
 
 .admin-overview__shares-breakdown {
-	position: absolute;
-	inset-block-end: 1.25rem;
-	inset-inline: 1.25rem;
-	margin: 0;
+	margin: .5rem 0 0;
 	font-size: 0.75rem;
 	color: var(--grey-500);
-	text-align: end;
+	text-align: start;
 }
 
 .admin-overview__external-icon {

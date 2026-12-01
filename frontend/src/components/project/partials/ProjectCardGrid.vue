@@ -44,7 +44,7 @@ const filteredProjects = computed(() => {
 	margin: 0; // reset li
 	list-style-type: none;
 	display: grid;
-	grid-template-columns: repeat(var(--project-grid-columns), 1fr);
+	grid-template-columns: repeat(var(--project-grid-columns, 1), minmax(0, 1fr));
 	grid-auto-rows: var(--project-grid-item-height);
 	gap: var(--project-grid-gap);
 
@@ -52,7 +52,7 @@ const filteredProjects = computed(() => {
 		--project-grid-columns: 1;
 	}
 
-	@media screen and (min-width: $mobile) and (max-width: $tablet) {
+	@media screen and (width >= 30rem) and (max-width: $tablet) {
 		--project-grid-columns: 2;
 	}
 

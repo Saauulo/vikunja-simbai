@@ -72,7 +72,7 @@ const showLoading = useDelayedLoading(() => props.loading)
 <style lang="scss" scoped>
 .card {
 	background-color: var(--white);
-	border-radius: $radius;
+	border-radius: var(--panel-radius);
 	margin-block-end: 1rem;
 	border: 1px solid var(--card-border-color);
 	box-shadow: var(--shadow-sm);
@@ -87,12 +87,12 @@ const showLoading = useDelayedLoading(() => props.loading)
 }
 
 .card-header {
-	background-color: transparent;
+	background-color: var(--panel-heading);
 	align-items: stretch;
 	display: flex;
 	box-shadow: none;
 	border-block-end: 1px solid var(--card-border-color);
-	border-radius: $radius $radius 0 0;
+	border-radius: var(--panel-radius) var(--panel-radius) 0 0;
 }
 
 .card-header-title {
@@ -118,16 +118,16 @@ const showLoading = useDelayedLoading(() => props.loading)
 
 .card-content {
 	background-color: transparent;
-	padding: 1.5rem;
+	padding: clamp(1rem, 3vw, 1.5rem);
 
 	&:first-child {
-		border-start-start-radius: $radius;
-		border-start-end-radius: $radius;
+		border-start-start-radius: var(--panel-radius);
+		border-start-end-radius: var(--panel-radius);
 	}
 
 	&:last-child {
-		border-end-start-radius: $radius;
-		border-end-end-radius: $radius;
+		border-end-start-radius: var(--panel-radius);
+		border-end-end-radius: var(--panel-radius);
 	}
 
 	// Utility classes like .p-0 are defined globally with lower specificity
@@ -141,7 +141,8 @@ const showLoading = useDelayedLoading(() => props.loading)
 	align-items: stretch;
 	background-color: var(--grey-50);
 	border-block-start: 0;
-	padding: 20px;
+	border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+	padding: 1rem;
 	display: flex;
 	justify-content: flex-end;
 }

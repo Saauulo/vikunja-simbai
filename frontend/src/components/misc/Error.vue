@@ -7,9 +7,9 @@
 			<ButtonLink @click="reload">
 				{{ $t('loadingError.tryAgain') }}
 			</ButtonLink>
-			<ButtonLink href="https://vikunja.io/contact/">
+			<span>
 				{{ $t('loadingError.contact') }}
-			</ButtonLink>
+			</span>
 		</i18n-t>
 	</Message>
 </template>

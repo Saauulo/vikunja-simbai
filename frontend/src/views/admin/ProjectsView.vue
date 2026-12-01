@@ -40,6 +40,18 @@
 			<p v-if="loading">
 				{{ $t('misc.loading') }}
 			</p>
+			<div
+				v-else-if="isError"
+				role="alert"
+			>
+				{{ $t('simbai.listError') }}
+				<XButton
+					variant="secondary"
+					@click="refetch()"
+				>
+					{{ $t('loadingError.tryAgain') }}
+				</XButton>
+			</div>
 			<template v-else>
 				<div
 					class="loader-container"
@@ -96,6 +108,11 @@
 							</tr>
 						</thead>
 						<tbody>
+							<tr v-if="!projects.length">
+								<td colspan="6">
+									{{ $t('filters.noResults') }}
+								</td>
+							</tr>
 							<tr
 								v-for="p in projects"
 								:key="p.id"
@@ -223,7 +240,7 @@ const search = ref('')
 const ownerFilter = ref<AdminUser | null>(null)
 const excludeDefaultProjects = ref(false)
 const sortBy = ref<TableSortState<SortField>>({id: 'desc'})
-const {data, isPending: loading, isFetching: reloading} = useQuery(computed(() => {
+const {data, isError, refetch, isPending: loading, isFetching: reloading} = useQuery(computed(() => {
 	const sortFields = Object.keys(sortBy.value) as SortField[]
 	return adminProjectsQuery({
 		page: currentPage.value,
