@@ -112,7 +112,6 @@
       "openIdTotpSubmit": "Continue",
       "oauthMissingParams": "Missing required OAuth parameters: {params}",
       "oauthRedirectedToApp": "You have been redirected to the app. You can close this tab now.",
-      "desktopTryDemo": "Try the Demo",
       "desktopCustomServer": "Custom Server URL",
       "desktopCustomServerDescription": "Enter the URL of your Vikunja server to get started.",
       "desktopWaitingForAuth": "Waiting for authentication…",
@@ -941,7 +940,6 @@
     "imprint": "Imprint",
     "privacy": "Privacy Policy",
     "closeSidebar": "Close sidebar",
-    "home": "Vikunja home",
     "toggleChildProjects": "Toggle sub-projects",
     "main": "Main navigation",
     "savedFilters": "Saved filters"
@@ -958,7 +956,6 @@
     "searchPlaceholder": "Type to search…",
     "previous": "Previous",
     "next": "Next",
-    "poweredBy": "Powered by Vikunja",
     "create": "Create",
     "doit": "Do it!",
     "saving": "Saving…",
@@ -969,7 +966,6 @@
     "showMenu": "Show the menu",
     "hideMenu": "Hide the menu",
     "forExample": "For example:",
-    "welcomeBack": "Welcome Back!",
     "custom": "Custom",
     "id": "ID",
     "created": "Created at",
@@ -1214,7 +1210,6 @@
       "titleCurrent": "Current Tasks",
       "noDates": "Show tasks without date",
       "overdue": "Show overdue tasks",
-      "fromuntil": "Tasks from {from} until {until}",
       "select": "Select a date range",
       "noTasks": "Nothing to do — Have a nice day!",
       "noTasksInRange": "No tasks in this date range.",
@@ -1873,8 +1868,7 @@
       "licenseNever": "never",
       "licenseLastCheckFailed": "last check failed",
       "licenseFeatures": "Features",
-      "licenseInstance": "Instance ID",
-      "licenseManage": "Manage"
+      "licenseInstance": "Instance ID"
     },
     "searchUsersPlaceholder": "Search by username or email…",
     "users": {
