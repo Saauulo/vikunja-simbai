@@ -6,6 +6,7 @@ const {
 	Menu,
 	nativeImage,
 	shell,
+	session,
 	Tray,
 	screen,
 } = require('electron')
@@ -16,11 +17,12 @@ const express = require('express')
 const portInUse = require('./portInUse.js')
 const oauth = require('./oauth.js')
 const {CONTENT_SECURITY_POLICY} = require('./csp.js')
+const {createLinkBrowser, parseWebURL} = require('./browser.js')
 
 const frontendPath = 'frontend/'
 const PROTOCOL = 'vikunja-desktop'
 const SAFE_PROTOCOLS = new Set([
-	'http:', 'https:', 'mailto:',
+	'mailto:',
 	'ftp:', 'git:', 'obsidian:', 'notion:', 'message:',
 ])
 
@@ -36,6 +38,16 @@ const BASE_WEB_PREFERENCES = {
 	sandbox: true,
 	webviewTag: false,
 	navigateOnDragDrop: false,
+}
+
+const openLinkBrowser = createLinkBrowser({BrowserWindow, session, webPreferences: BASE_WEB_PREFERENCES})
+
+function openLinkFromApp(url) {
+	if (parseWebURL(url)?.origin === `http://127.0.0.1:${serverPort}` && mainWindow) {
+		void mainWindow.loadURL(url).catch(() => {})
+		return
+	}
+	if (!openLinkBrowser(url, mainWindow ?? undefined)) safeOpenExternal(url)
 }
 
 function safeOpenExternal(url) {
@@ -322,18 +334,18 @@ function createMainWindow() {
 	})
 
 	mainWindow.webContents.setWindowOpenHandler(({url}) => {
-		safeOpenExternal(url)
+		openLinkFromApp(url)
 		return {action: 'deny'}
 	})
 
 	// Prevent same-window navigation to external origins.
 	// Only allow navigation to the local express server on the exact port.
-	mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
-		const parsedUrl = new URL(navigationUrl)
-		if (parsedUrl.origin === `http://127.0.0.1:${serverPort}`) {
+	mainWindow.webContents.on('will-navigate', event => {
+		if (parseWebURL(event.url)?.origin === `http://127.0.0.1:${serverPort}`) {
 			return
 		}
 		event.preventDefault()
+		openLinkFromApp(event.url)
 	})
 
 	mainWindow.setMenuBarVisibility(false)
@@ -401,16 +413,16 @@ function createQuickEntryWindow() {
 	})
 
 	quickEntryWindow.webContents.setWindowOpenHandler(({url}) => {
-		safeOpenExternal(url)
+		openLinkFromApp(url)
 		return {action: 'deny'}
 	})
 
-	quickEntryWindow.webContents.on('will-navigate', (event, navigationUrl) => {
-		const parsedUrl = new URL(navigationUrl)
-		if (parsedUrl.origin === `http://127.0.0.1:${serverPort}`) {
+	quickEntryWindow.webContents.on('will-navigate', event => {
+		if (parseWebURL(event.url)?.origin === `http://127.0.0.1:${serverPort}`) {
 			return
 		}
 		event.preventDefault()
+		openLinkFromApp(event.url)
 	})
 
 	quickEntryWindow.loadURL(`http://127.0.0.1:${serverPort}/?mode=quick-add`)
