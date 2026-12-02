@@ -1,5 +1,5 @@
 import {beforeEach, expect, it, vi} from 'vitest'
-import {setSubscription} from './subscriptionRequests'
+import {addTaskWatcher, setSubscription} from './subscriptionRequests'
 
 const sdk = vi.hoisted(() => ({
 	subscriptionsCreate: vi.fn(),
@@ -35,4 +35,14 @@ it('deletes a subscription and returns undefined', async () => {
 		entityID: 2,
 	}})
 	expect(sdk.subscriptionsCreate).not.toHaveBeenCalled()
+})
+
+it('sends the watcher as a user_id query parameter without changing the caller subscription', async () => {
+	sdk.subscriptionsCreate.mockResolvedValue({data: subscription})
+	await addTaskWatcher(1, 2)
+	expect(sdk.subscriptionsCreate).toHaveBeenCalledWith({
+		path: {entity: 'task', entityID: 1},
+		query: {user_id: 2},
+	})
+	expect(sdk.subscriptionsDelete).not.toHaveBeenCalled()
 })

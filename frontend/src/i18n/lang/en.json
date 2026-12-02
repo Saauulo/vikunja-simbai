@@ -1196,6 +1196,13 @@
     }
   },
   "task": {
+    "watcher": {
+      "title": "Add a watcher",
+      "search": "Search project members",
+      "person": "Project member",
+      "select": "Choose a member",
+      "added": "Watcher added."
+    },
     "new": "Create a task",
     "createSuccess": "The task was successfully created.",
     "bulkCreateUnexpectedResponse": "The server returned an unexpected number of created tasks.",

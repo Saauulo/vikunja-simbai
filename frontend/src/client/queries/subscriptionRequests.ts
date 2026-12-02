@@ -16,3 +16,7 @@ export async function setSubscription(
 	}
 	return (await subscriptionsCreate({path})).data
 }
+
+export async function addTaskWatcher(taskId: number, userId: number): Promise<void> {
+	await subscriptionsCreate({path: {entity: 'task', entityID: taskId}, query: {user_id: userId}})
+}

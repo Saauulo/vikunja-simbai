@@ -22,6 +22,8 @@ import (
 	"strconv"
 	"testing"
 
+	"code.vikunja.io/api/pkg/db"
+
 	"code.vikunja.io/api/pkg/models"
 
 	"github.com/labstack/echo/v5"
@@ -157,4 +159,40 @@ func taskSubscription(t *testing.T, e *echo.Echo, token string, taskID int64) *m
 	var task models.Task
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &task), "body: %s", rec.Body.String())
 	return task.Subscription
+}
+
+func TestHumaAddTaskWatcher(t *testing.T) {
+	e, err := setupTestEnv()
+	require.NoError(t, err)
+	actorToken := humaTokenFor(t, &testuser1)
+	watcherToken := humaTokenFor(t, &testuser2)
+
+	s := db.NewSession()
+	defer s.Close()
+	_, err = s.Insert(&models.ProjectUser{ProjectID: 1, UserID: 2, Permission: models.PermissionRead})
+	require.NoError(t, err)
+	require.NoError(t, s.Commit())
+
+	add := func(token, path string) int {
+		return humaRequest(t, e, http.MethodPost, path, "", token, "").Code
+	}
+
+	assert.Equal(t, http.StatusForbidden, add(watcherToken, "/api/v2/subscriptions/task/1?user_id=1"))
+	assert.Equal(t, http.StatusForbidden, add(actorToken, "/api/v2/subscriptions/task/1?user_id=999999"))
+	assert.Equal(t, http.StatusForbidden, add(actorToken, "/api/v2/subscriptions/project/1?user_id=2"))
+	for i := 0; i < 2; i++ {
+		assert.Equal(t, http.StatusCreated, add(actorToken, "/api/v2/subscriptions/task/1?user_id=2"))
+	}
+	db.AssertExists(t, "subscriptions", map[string]any{
+		"entity_type": models.SubscriptionEntityTask, "entity_id": 1, "user_id": 2, "muted": false,
+	}, false)
+
+	mute := db.NewSession()
+	defer mute.Close()
+	_, err = mute.Table("subscriptions").
+		Where("entity_type = ? AND entity_id = ? AND user_id = ?", models.SubscriptionEntityTask, 1, 2).
+		Update(map[string]any{"muted": true})
+	require.NoError(t, err)
+	require.NoError(t, mute.Commit())
+	assert.Equal(t, http.StatusForbidden, add(actorToken, "/api/v2/subscriptions/task/1?user_id=2"))
 }

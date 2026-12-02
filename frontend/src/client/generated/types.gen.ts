@@ -9899,15 +9899,20 @@ export type SubscriptionsCreateData = {
     body?: never;
     path: {
         /**
-         * The kind of entity to (un)subscribe from. Either project or task.
+         * The kind of entity to subscribe to. Either project or task.
          */
         entity: 'project' | 'task';
         /**
-         * The numeric id of the entity to (un)subscribe from.
+         * The numeric id of the project or task.
          */
         entityID: number;
     };
-    query?: never;
+    query?: {
+        /**
+         * Optionally adds another active user as a task watcher. Requires write access to the task and read access for that user.
+         */
+        user_id?: number;
+    };
     url: '/subscriptions/{entity}/{entityID}';
 };
 

@@ -27,6 +27,13 @@
     "planGuide": "Cómo configurar el plan de esta instancia"
   },
   "task": {
+    "watcher": {
+      "title": "Añadir seguidor",
+      "search": "Buscar miembros del proyecto",
+      "person": "Miembro del proyecto",
+      "select": "Elige un miembro",
+      "added": "Seguidor añadido."
+    },
     "show": {
       "noDates": "Incluir tareas sin fecha",
       "noTasksInRange": "No hay tareas en este rango.",
