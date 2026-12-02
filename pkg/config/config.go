@@ -67,6 +67,7 @@ const (
 	ServiceTestingtoken                   Key = `service.testingtoken`
 	ServiceEnableEmailReminders           Key = `service.enableemailreminders`
 	ServiceEnableDueTodayEmail            Key = `service.enableduetodayemail`
+	ServiceOverdueEmailWeekdaysOnly       Key = `service.overdueemailweekdaysonly`
 	ServiceEnableUserDeletion             Key = `service.enableuserdeletion`
 	ServiceMaxAvatarSize                  Key = `service.maxavatarsize`
 	ServiceAllowIconChanges               Key = `service.allowiconchanges`
@@ -410,6 +411,7 @@ func initDefaultConfig() {
 	ServiceEnableTotp.setDefault(true)
 	ServiceEnableEmailReminders.setDefault(true)
 	ServiceEnableDueTodayEmail.setDefault(false)
+	ServiceOverdueEmailWeekdaysOnly.setDefault(false)
 	ServiceEnableUserDeletion.setDefault(true)
 	ServiceMaxAvatarSize.setDefault(1024)
 	ServiceDemoMode.setDefault(false)
