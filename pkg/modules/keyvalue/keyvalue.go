@@ -25,6 +25,7 @@ import (
 	e "code.vikunja.io/api/pkg/modules/keyvalue/error"
 	"code.vikunja.io/api/pkg/modules/keyvalue/memory"
 	"code.vikunja.io/api/pkg/modules/keyvalue/redis"
+	"code.vikunja.io/api/pkg/red"
 )
 
 // Storage defines an interface for saving key-value pairs
@@ -49,6 +50,9 @@ func InitStorage() {
 	case "redis":
 		if !config.RedisEnabled.GetBool() {
 			log.Fatalf("keyvalue.type is set to %q but redis is not enabled. Please set redis.enabled to true in your configuration.", config.KeyvalueType.GetString())
+		}
+		if err := red.InitRedis(); err != nil {
+			log.Fatalf("Could not initialize Redis for key-value storage: %s", err)
 		}
 		store = redis.NewStorage()
 	case "memory":

@@ -59,7 +59,18 @@
     }
   },
   "filters": {
-    "noResults": "Sin resultados"
+    "noResults": "Sin resultados",
+    "query": {
+      "help": {
+        "examples": {
+          "archivedProjects": "Muestra las tareas de proyectos archivados",
+          "noDueDate": "Muestra las tareas sin fecha de vencimiento"
+        }
+      }
+    }
+  },
+  "error": {
+    "4043": "Completa primero las tareas que bloquean esta tarea."
   },
   "admin": {
     "inviteLinks": {

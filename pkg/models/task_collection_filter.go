@@ -125,10 +125,12 @@ func parseFilterFromExpression(f fexpr.ExprGroup, loc *time.Location, budget *bu
 	}
 
 	var value string
+	var bareNull bool
 	switch v := f.Item.(type) {
 	case fexpr.Expr:
 		filter.field = v.Left.Literal
 		value = v.Right.Literal
+		bareNull = v.Right.Type == fexpr.TokenIdentifier && strings.EqualFold(value, "null")
 		filter.comparator, err = getFilterComparatorFromOp(v.Op)
 		if err != nil {
 			return
@@ -160,6 +162,13 @@ func parseFilterFromExpression(f fexpr.ExprGroup, loc *time.Location, budget *bu
 	err = validateTaskField(filter.field)
 	if err != nil {
 		return nil, err
+	}
+
+	if bareNull && supportsTaskNullFilter(filter.field) {
+		if filter.comparator != taskFilterComparatorEquals && filter.comparator != taskFilterComparatorNotEquals {
+			return nil, ErrInvalidTaskFilterValue{Field: filter.field, Value: value}
+		}
+		return filter, nil
 	}
 
 	reflectValue, filter.value, err = getNativeValueForTaskField(filter.field, filter.comparator, value, loc, budget)
@@ -260,6 +269,10 @@ func preprocessFilterString(filter string) string {
 		// Already quoted — leave as-is
 		if (strings.HasPrefix(value, "'") && strings.HasSuffix(value, "'")) ||
 			(strings.HasPrefix(value, "\"") && strings.HasSuffix(value, "\"")) {
+			return field + " " + comparator + " " + value
+		}
+
+		if strings.EqualFold(value, "null") {
 			return field + " " + comparator + " " + value
 		}
 
@@ -518,7 +531,25 @@ func getValueForField(field reflect.StructField, rawValue string, loc *time.Loca
 	return
 }
 
+// These fields use SQL NULL or have no row when the value is absent.
+func supportsTaskNullFilter(field string) bool {
+	switch field {
+	case "due_date", "start_date", "end_date", "done_at", "labels", "assignees", "reminders":
+		return true
+	default:
+		return false
+	}
+}
+
 func getNativeValueForTaskField(fieldName string, comparator taskFilterComparator, value string, loc *time.Location, budget *businessDayBudget) (reflectField *reflect.StructField, nativeValue interface{}, err error) {
+
+	if fieldName == taskPropertyProjectArchived {
+		if comparator != taskFilterComparatorEquals && comparator != taskFilterComparatorNotEquals {
+			return nil, nil, ErrInvalidTaskFilterComparator{Comparator: comparator}
+		}
+		value, err := strconv.ParseBool(value)
+		return nil, value, err
+	}
 
 	realFieldName := strings.ReplaceAll(strcase.ToCamel(fieldName), "Id", "ID")
 

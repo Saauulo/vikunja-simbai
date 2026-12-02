@@ -7,6 +7,7 @@ describe('Filter Transformation', () => {
 
 	const fieldCases = {
 		'done': 'done',
+		'projectArchived': 'project_archived',
 		'priority': 'priority',
 		'percentDone': 'percent_done',
 		'dueDate': 'due_date',
@@ -36,6 +37,11 @@ describe('Filter Transformation', () => {
 			)
 
 			expect(transformed).toBe('labels = 1')
+		})
+
+		it('keeps an explicit null condition even when a label is named null', () => {
+			expect(transformFilterStringForApi("labels = null && labels = 'null'", () => 1, nullTitleToIdResolver))
+				.toBe('labels = null && labels = 1')
 		})
 
 		const multipleDummyResolver = (title: string) => {

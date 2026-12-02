@@ -195,6 +195,7 @@ const (
 	MigrationClaimTimeout              Key = `migration.claimtimeout`
 	MigrationMaxCSVRows                Key = `migration.maxcsvrows`
 	MigrationMaxItems                  Key = `migration.maxitems`
+	MigrationWekanUserMapping          Key = `migration.wekan.usermapping`
 	MigrationVikunjaFileMaxSize        Key = `migration.vikunjafile.maxsize`
 	MigrationVikunjaFileMaxFiles       Key = `migration.vikunjafile.maxfiles`
 	MigrationVikunjaFileMaxUserStorage Key = `migration.vikunjafile.maxuserstorage`
@@ -519,6 +520,7 @@ func initDefaultConfig() {
 	MigrationClaimTimeout.setDefault("5m")
 	MigrationMaxCSVRows.setDefault(100000)
 	MigrationMaxItems.setDefault(100000)
+	MigrationWekanUserMapping.setDefault("")
 	MigrationVikunjaFileMaxSize.setDefault("256MB")
 	MigrationVikunjaFileMaxFiles.setDefault(10000)
 	MigrationVikunjaFileMaxUserStorage.setDefault("1GB")

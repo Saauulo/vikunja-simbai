@@ -813,6 +813,9 @@ func (vcls *VikunjaCaldavProjectStorage) UpdateResource(rpath, content string) (
 	if props.Color {
 		base.HexColor = vTask.HexColor
 	}
+	if props.Recurrence {
+		applyCaldavRecurrence(&base, vTask)
+	}
 	// nil = no VALARM, keep stored reminders; non-nil (even empty) = client owns the alarm set.
 	if vTask.Reminders != nil {
 		base.Reminders = vTask.Reminders
@@ -1262,10 +1265,22 @@ func addTaskResource(collectionProjectID int64, task *models.Task, rr *VikunjaPr
 	*resources = append(*resources, taskResourceInstance)
 }
 
+func applyCaldavRecurrence(stored, incoming *models.Task) {
+	// An unchanged exported interval omits the app-specific scheduling mode.
+	keepMode := stored.RepeatMode == models.TaskRepeatModeFromCurrentDate &&
+		incoming.RepeatMode == models.TaskRepeatModeDefault &&
+		incoming.RepeatAfter > 0 && incoming.RepeatAfter == stored.RepeatAfter
+	stored.RepeatAfter = incoming.RepeatAfter
+	if !keepMode {
+		stored.RepeatMode = incoming.RepeatMode
+	}
+}
+
 // caldav-go answers anything but its own errors with 500.
 func caldavTaskWriteError(err error) error {
 	var validationErr models.ValidationHTTPError
-	if errors.As(err, &validationErr) || errors.Is(err, richtext.ErrTooManyTableCells) {
+	var blockedErr models.ErrTaskCompletionBlocked
+	if errors.As(err, &blockedErr) || errors.As(err, &validationErr) || errors.Is(err, richtext.ErrTooManyTableCells) {
 		return errs.ForbiddenError
 	}
 	return err

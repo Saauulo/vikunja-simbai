@@ -807,6 +807,8 @@
         "examples": {
           "intro": "Here are some examples of filter queries:",
           "priorityEqual": "Matches tasks with priority level 4",
+          "archivedProjects": "Matches tasks in archived projects",
+          "noDueDate": "Matches tasks without a due date",
           "dueDatePast": "Matches tasks with a due date in the past",
           "undoneHighPriority": "Matches undone tasks with priority level 3 or higher",
           "assigneesIn": "Matches tasks assigned to either \"user1\" or \"user2\"",
@@ -1672,6 +1674,7 @@
     "add": "Add your reaction"
   },
   "error": {
+    "4043": "Complete the tasks blocking this task first.",
     "error": "Error",
     "success": "Success",
     "0001": "You're not allowed to do that.",

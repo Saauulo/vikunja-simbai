@@ -16,7 +16,13 @@
 
 package caldav
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"code.vikunja.io/api/pkg/models"
+	"github.com/stretchr/testify/require"
+)
 
 func Test_getRruleFromInterval(t *testing.T) {
 	tests := []struct {
@@ -37,6 +43,32 @@ func Test_getRruleFromInterval(t *testing.T) {
 			if gotFreq != tt.wantFreq || gotInterval != tt.wantInterval {
 				t.Errorf("getRruleFromInterval() = %s,%d; want %s,%d", gotFreq, gotInterval, tt.wantFreq, tt.wantInterval)
 			}
+		})
+	}
+}
+
+func TestParseTaskRecurrence(t *testing.T) {
+	for _, tc := range []struct {
+		rule    string
+		seconds int64
+		mode    models.TaskRepeatMode
+		ok      bool
+	}{
+		{"FREQ=DAILY", 86400, models.TaskRepeatModeDefault, true},
+		{"INTERVAL=2;FREQ=WEEKLY", 1209600, models.TaskRepeatModeDefault, true},
+		{"FREQ=MONTHLY;BYMONTHDAY=15", 0, models.TaskRepeatModeMonth, true},
+		{"FREQ=DAILY;COUNT=4", 0, models.TaskRepeatModeDefault, false},
+		{"FREQ=WEEKLY;BYDAY=MO,WE", 0, models.TaskRepeatModeDefault, false},
+		{"FREQ=WEEKLY;INTERVAL=9223372036854775807", 0, models.TaskRepeatModeDefault, false},
+	} {
+		t.Run(tc.rule, func(t *testing.T) {
+			content := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTODO\r\nSUMMARY:Example\r\nDUE:20261215T120000Z\r\nRRULE:" + tc.rule + "\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+			task, props, err := ParseTaskFromVTODO(content)
+			require.NoError(t, err)
+			require.Equal(t, time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC), task.DueDate.UTC())
+			require.Equal(t, tc.seconds, task.RepeatAfter)
+			require.Equal(t, tc.mode, task.RepeatMode)
+			require.Equal(t, tc.ok, props.Recurrence)
 		})
 	}
 }

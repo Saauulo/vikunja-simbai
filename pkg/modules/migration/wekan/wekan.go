@@ -28,6 +28,7 @@ import (
 	"strings"
 	"time"
 
+	"code.vikunja.io/api/pkg/config"
 	"code.vikunja.io/api/pkg/files"
 	"code.vikunja.io/api/pkg/log"
 	"code.vikunja.io/api/pkg/models"
@@ -69,6 +70,7 @@ type wekanCard struct {
 	Description      string     `json:"description"`
 	ListID           string     `json:"listId"`
 	LabelIDs         []string   `json:"labelIds"`
+	AssigneeIDs      []string   `json:"assignees"`
 	Sort             float64    `json:"sort"`
 	Archived         bool       `json:"archived"`
 	StartAt          *time.Time `json:"startAt"`
@@ -234,6 +236,10 @@ func convertWekanToVikunja(board *wekanBoard) []*models.ProjectWithTasksAndBucke
 		}
 		if card.DueAt != nil {
 			task.DueDate = *card.DueAt
+		}
+
+		for _, id := range card.AssigneeIDs {
+			task.Assignees = append(task.Assignees, &user.User{Username: id})
 		}
 
 		// Labels
@@ -466,7 +472,25 @@ func (m *Migrator) Migrate(user *user.User, file io.ReaderAt, size int64) error 
 		return &migration.ErrFileIsEmpty{}
 	}
 
-	vikunjaData := convertWekanToVikunja(board)
+	mapping, err := parseAssigneeMapping(config.MigrationWekanUserMapping.GetString())
+	if err != nil {
+		return err
+	}
+	return migration.InsertFromStructureWithAssigneeMapping(convertWekanToVikunja(board), user, mapping)
+}
 
-	return migration.InsertFromStructure(vikunjaData, user)
+func parseAssigneeMapping(raw string) (map[string]string, error) {
+	mapping := make(map[string]string)
+	if strings.TrimSpace(raw) == "" {
+		return mapping, nil
+	}
+	for _, pair := range strings.Split(raw, ",") {
+		external, local, ok := strings.Cut(pair, "=")
+		external, local = strings.TrimSpace(external), strings.TrimSpace(local)
+		if !ok || external == "" || local == "" || strings.Contains(local, "=") || mapping[external] != "" {
+			return nil, fmt.Errorf("migration.wekan.usermapping requires unique WeKan user IDs as id=vikunja_username")
+		}
+		mapping[external] = local
+	}
+	return mapping, nil
 }

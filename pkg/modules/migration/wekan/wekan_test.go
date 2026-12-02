@@ -401,3 +401,16 @@ func TestConvertWekanFromFixtureFile(t *testing.T) {
 	assert.Equal(t, "Update README", task3.Title)
 	assert.True(t, task3.Done)
 }
+
+func TestWekanAssigneeMapping(t *testing.T) {
+	board, err := parseWekanJSON(bytes.NewReader([]byte(`{"title":"Imported","cards":[{"_id":"card","title":"Assigned","assignees":["wekan-1"]}]}`)))
+	require.NoError(t, err)
+	projects := convertWekanToVikunja(board)
+	require.Len(t, projects[0].Tasks[0].Assignees, 1)
+	require.Equal(t, "wekan-1", projects[0].Tasks[0].Assignees[0].Username)
+	mapping, err := parseAssigneeMapping("wekan-1 = user2, wekan-2=user3")
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"wekan-1": "user2", "wekan-2": "user3"}, mapping)
+	_, err = parseAssigneeMapping("wekan-1=user2,wekan-1=user3")
+	require.Error(t, err)
+}

@@ -2852,3 +2852,39 @@ func TestTaskCollection_ReadAll_IncludeSubprojectsPositions(t *testing.T) {
 		}), "default position sort")
 	})
 }
+
+func TestTaskCollection_ExplicitNullAndArchiveFilters(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	u := &user.User{ID: 1}
+
+	for _, tc := range []struct {
+		filter  string
+		include []int64
+		exclude []int64
+	}{
+		{"due_date = null", []int64{1}, []int64{5}},
+		{"due_date != null", []int64{5}, []int64{1, 36}},
+		{"labels = null", []int64{5}, []int64{1}},
+		{"(project_archived = true && due_date != null)", []int64{36, 38}, []int64{5, 35}},
+		{"project_archived = true", []int64{35, 36, 38}, []int64{1, 34}},
+		{"project_archived = false", []int64{1}, []int64{35, 36, 38}},
+	} {
+		t.Run(tc.filter, func(t *testing.T) {
+			s := db.NewSession()
+			defer s.Close()
+			collection := &TaskCollection{Filter: tc.filter}
+			value, _, _, err := collection.ReadAll(s, u, "", -1, 0)
+			require.NoError(t, err)
+			ids := map[int64]bool{}
+			for _, task := range value.([]*Task) {
+				ids[task.ID] = true
+			}
+			for _, id := range tc.include {
+				assert.True(t, ids[id], "missing task %d", id)
+			}
+			for _, id := range tc.exclude {
+				assert.False(t, ids[id], "unexpected task %d", id)
+			}
+		})
+	}
+}

@@ -507,3 +507,20 @@ func (rel *TaskRelation) Delete(s *xorm.Session, a web.Auth) error {
 	})
 	return nil
 }
+
+// checkTaskCompletionDependencies deliberately omits blocker details because
+// a related task may be in a project the caller cannot read.
+func checkTaskCompletionDependencies(s *xorm.Session, taskID int64) error {
+	blocked, err := s.Table("task_relations").
+		Join("INNER", "tasks", "tasks.id = task_relations.other_task_id").
+		Where("task_relations.task_id = ? AND task_relations.relation_kind = ?", taskID, RelationKindBlocked).
+		And("tasks.done = ? AND tasks.deleted_at IS NULL", false).
+		Exist()
+	if err != nil {
+		return err
+	}
+	if blocked {
+		return ErrTaskCompletionBlocked{}
+	}
+	return nil
+}

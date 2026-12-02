@@ -69,6 +69,11 @@ var subTableFilters = SubTableFilters{
 		FilterableField: "username",
 		AllowNullCheck:  false,
 	},
+	taskPropertyProjectArchived: {
+		Table:           "projects",
+		BaseFilter:      "tasks.project_id = projects.id",
+		FilterableField: "is_archived",
+	},
 	"parent_project": {
 		Table:           "projects",
 		BaseFilter:      "tasks.project_id = id",
@@ -213,6 +218,16 @@ func convertFiltersToDBFilterCondWithAlias(rawFilters []*taskFilter, includeNull
 
 		subTableFilterParams, ok := subTableFilters[f.field]
 		if ok {
+			if f.value == nil {
+				rows := subTableFilterParams.ToBaseSubQuery(taskAlias)
+				cond := builder.NotExists(rows)
+				if f.comparator == taskFilterComparatorNotEquals {
+					cond = builder.Exists(rows)
+				}
+				dbFilters = append(dbFilters, cond)
+				dbFilterJoins = append(dbFilterJoins, f.join)
+				continue
+			}
 			if (f.field == "assignees" || f.field == "created_by") && (f.comparator == taskFilterComparatorLike) {
 				continue
 			}
@@ -286,12 +301,13 @@ func convertFiltersToDBFilterCondWithAlias(rawFilters []*taskFilter, includeNull
 			continue
 		}
 
+		columnFilter := *f
 		if f.field == taskPropertyBucketID {
-			f.field = "task_buckets.`bucket_id`"
+			columnFilter.field = "task_buckets.`bucket_id`"
 		} else {
-			f.field = taskAlias + ".`" + f.field + "`"
+			columnFilter.field = taskAlias + ".`" + f.field + "`"
 		}
-		filter, err := getFilterCond(f, includeNulls)
+		filter, err := getFilterCond(&columnFilter, includeNulls)
 		if err != nil {
 			return nil, err
 		}
@@ -319,24 +335,22 @@ func convertFiltersToDBFilterCondWithAlias(rawFilters []*taskFilter, includeNull
 }
 
 func hasBucketIDInParsedFilter(filters []*taskFilter) bool {
+	return hasTaskFilterField(filters, taskPropertyBucketID)
+}
+
+func hasTaskFilterField(filters []*taskFilter, field string) bool {
 	for _, filter := range filters {
-		if subfilters, is := filter.value.([]*taskFilter); is {
-			has := hasBucketIDInParsedFilter(subfilters)
-			if has {
-				return true
-			}
+		if filter.field == field {
+			return true
 		}
-		if filter.field == taskPropertyBucketID {
+		if subfilters, ok := filter.value.([]*taskFilter); ok && hasTaskFilterField(subfilters, field) {
 			return true
 		}
 	}
-
 	return false
 }
 
-// cloneTaskFilters deep-copies the parsed filters so the parent-scoped filter
-// build does not mutate the shared field names (convertFiltersToDBFilterCond
-// rewrites f.field in place, which must not leak back into the main query).
+// cloneTaskFilters deep-copies the parsed filter tree for callers that modify it.
 func cloneTaskFilters(filters []*taskFilter) []*taskFilter {
 	cloned := make([]*taskFilter, len(filters))
 	for i, f := range filters {

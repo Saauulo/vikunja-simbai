@@ -578,6 +578,16 @@
                     "comment": "The maximum number of projects, buckets, tasks, comments and attachments one import may contain, across all migrators."
                 },
                 {
+                    "key": "wekan",
+                    "children": [
+                        {
+                            "key": "usermapping",
+                            "default_value": "",
+                            "comment": "Optional comma-separated WeKan assignee IDs mapped to local usernames, e.g. abc=ana,xyz=alex. An imported project is shared read-only with each mapped assignee used on that board. With an empty mapping no assignments or project shares are created."
+                        }
+                    ]
+                },
+                {
                     "key": "vikunjafile",
                     "children": [
                         {

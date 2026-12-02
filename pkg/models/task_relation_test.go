@@ -619,3 +619,26 @@ func TestTaskRelation_CanCreate(t *testing.T) {
 		assert.False(t, can)
 	})
 }
+
+func TestTaskCompletionDependencies(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+
+	u := &user.User{ID: 1}
+	relation := &TaskRelation{TaskID: 3, OtherTaskID: 1, RelationKind: RelationKindBlocking}
+	require.NoError(t, relation.Create(s, u))
+
+	blocked := &Task{ID: 1, Done: true}
+	require.ErrorAs(t, blocked.updateSingleTask(s, u, []string{"done"}), new(ErrTaskCompletionBlocked))
+
+	move := &TaskBucket{TaskID: 1, BucketID: 3, ProjectViewID: 4, ProjectID: 1}
+	require.ErrorAs(t, move.Update(s, u), new(ErrTaskCompletionBlocked))
+
+	prerequisite := &Task{ID: 3, Done: true}
+	require.NoError(t, prerequisite.updateSingleTask(s, u, []string{"done"}))
+	require.NoError(t, blocked.updateSingleTask(s, u, []string{"done"}))
+	stored, err := GetTaskByIDSimple(s, 1)
+	require.NoError(t, err)
+	assert.True(t, stored.Done)
+}

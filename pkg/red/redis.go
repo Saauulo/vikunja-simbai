@@ -18,6 +18,9 @@ package red
 
 import (
 	"context"
+	"errors"
+	"strings"
+	"time"
 
 	"code.vikunja.io/api/pkg/config"
 	"code.vikunja.io/api/pkg/log"
@@ -27,30 +30,36 @@ import (
 var r *redis.Client
 
 // InitRedis initializes a redis connection
-func InitRedis() {
-	if r != nil {
-		return
+func InitRedis() error {
+	if r != nil || !config.RedisEnabled.GetBool() {
+		return nil
 	}
 
-	if !config.RedisEnabled.GetBool() {
-		return
+	host := strings.TrimSpace(config.RedisHost.GetString())
+	if host == "" {
+		return errors.New("redis.host must be set")
 	}
 
-	if config.RedisHost.GetString() == "" {
-		log.Fatal("No redis host provided.")
-	}
-
-	r = redis.NewClient(&redis.Options{
-		Addr:     config.RedisHost.GetString(),
+	client := redis.NewClient(&redis.Options{
+		Addr:     host,
 		Password: config.RedisPassword.GetString(),
 		DB:       config.RedisDB.GetInt(),
 	})
 
-	err := r.Ping(context.Background()).Err()
-	if err != nil {
-		log.Fatal(err.Error())
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := client.Ping(ctx).Err(); err != nil {
+		_ = client.Close()
+		return err
 	}
+	r = client
 	log.Debug("Redis initialized")
+	return nil
+}
+
+// Required reports whether a configured service needs Redis to run.
+func Required() bool {
+	return config.KeyvalueType.GetString() == "redis" || config.RateLimitStore.GetString() == "redis"
 }
 
 // GetRedis returns a pointer to a redis client

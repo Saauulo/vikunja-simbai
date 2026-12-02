@@ -294,6 +294,13 @@ func (t *Task) ReadAll(_ *xorm.Session, _ web.Auth, _ string, _ int, _ int) (res
 func getFilterCond(f *taskFilter, includeNulls bool) (cond builder.Cond, err error) {
 	field := f.field
 
+	if f.value == nil {
+		if f.comparator == taskFilterComparatorNotEquals {
+			return builder.NotNull{field}, nil
+		}
+		return builder.IsNull{field}, nil
+	}
+
 	switch f.comparator {
 	case taskFilterComparatorEquals:
 		cond = &builder.Eq{field: f.value}
@@ -1526,6 +1533,12 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 
 	if err := validateTaskLimits(t, &ot); err != nil {
 		return err
+	}
+
+	if t.Done && !ot.Done {
+		if err := checkTaskCompletionDependencies(s, t.ID); err != nil {
+			return err
+		}
 	}
 
 	if len(fields) == 0 || fieldSet["assignees"] {

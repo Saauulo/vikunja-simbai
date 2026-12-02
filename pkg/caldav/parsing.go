@@ -279,6 +279,7 @@ type ParsedVTODOProperties struct {
 	StartDate   bool
 	EndDate     bool
 	Color       bool
+	Recurrence  bool
 }
 
 // ParseTaskFromVTODO parses a VTODO into a Task. Partial updates must overlay only
@@ -443,6 +444,11 @@ func ParseTaskFromVTODO(content string) (vTask *models.Task, props ParsedVTODOPr
 		HexColor:    hexColor,
 	}
 
+	rule, hasRule := task["RRULE"]
+	if hasRule {
+		vTask.RepeatAfter, vTask.RepeatMode, hasRule = parseTaskRecurrence(rule.Value, dueDate)
+	}
+
 	for _, c := range relations {
 		var relTypeStr string
 		if _, ok := c.ICalParameters["RELTYPE"]; ok {
@@ -498,6 +504,7 @@ func ParseTaskFromVTODO(content string) (vTask *models.Task, props ParsedVTODOPr
 		StartDate:   parsedDateProperty(dtStartProp, hasDTStart, startDate),
 		EndDate:     hasEndDate,
 		Color:       hasColor && (color == "" || hexColor != ""),
+		Recurrence:  hasRule,
 	}
 
 	return vTask, props, nil

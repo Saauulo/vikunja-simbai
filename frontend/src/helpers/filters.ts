@@ -51,6 +51,7 @@ export const AVAILABLE_FILTER_FIELDS = [
 	...LABEL_FIELDS,
 	...PROJECT_FIELDS,
 	'done',
+	'projectArchived',
 	'priority',
 	'percentDone',
 ]
@@ -145,6 +146,10 @@ export function transformFilterStringForApi(
 				const [matched, fieldName, operator, _quotes, quotedContent, unquotedContent] = match
 				const keyword = quotedContent || unquotedContent
 				if (!keyword) {
+					continue
+				}
+				if (field === 'labels' && (operator === '=' || operator === '!=') &&
+					unquotedContent?.trim().toLowerCase() === 'null') {
 					continue
 				}
 

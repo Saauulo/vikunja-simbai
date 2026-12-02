@@ -941,3 +941,45 @@ func TestInsertFromStructureRejectsViewTaskFanOut(t *testing.T) {
 	require.ErrorAs(t, err, &limitErr)
 	db.AssertMissing(t, "projects", map[string]interface{}{"title": "view fan-out project"})
 }
+
+func TestImportLegacyBucketsAndSubprojects(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	u := &user.User{ID: 1}
+	parent := &models.ProjectWithTasksAndBuckets{Project: models.Project{ID: 901, Title: "Import parent"}}
+	one := &models.ProjectWithTasksAndBuckets{
+		Project: models.Project{
+			Title: "Import child one", ParentProjectID: models.Ptr(int64(901)),
+			Views: []*models.ProjectView{
+				{ID: 903, Title: "Board", ViewKind: models.ProjectViewKindKanban, BucketConfigurationMode: models.BucketConfigurationModeManual},
+			},
+		},
+		Buckets: []*models.Bucket{{ID: 904, Title: "Imported column"}},
+		Tasks:   []*models.TaskWithComments{{Task: models.Task{Title: "Imported card", BucketID: 904}}},
+	}
+	two := &models.ProjectWithTasksAndBuckets{Project: models.Project{Title: "Import child two", ParentProjectID: models.Ptr(int64(901))}}
+	require.NoError(t, InsertFromStructure([]*models.ProjectWithTasksAndBuckets{one, two, parent}, u))
+	for _, child := range []*models.ProjectWithTasksAndBuckets{one, two} {
+		db.AssertExists(t, "projects", map[string]any{"id": child.ID, "parent_project_id": parent.ID}, false)
+	}
+	db.AssertExists(t, "buckets", map[string]any{"id": one.Buckets[0].ID, "project_view_id": one.Views[0].ID}, false)
+	db.AssertExists(t, "task_buckets", map[string]any{"task_id": one.Tasks[0].ID, "bucket_id": one.Buckets[0].ID}, false)
+}
+
+func TestImportMappedAssignees(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	project := &models.ProjectWithTasksAndBuckets{
+		Project: models.Project{Title: "Mapped board"},
+		Tasks: []*models.TaskWithComments{
+			{Task: models.Task{Title: "First card", Assignees: []*user.User{{Username: "wekan-id"}, {Username: "unmapped"}, {Username: "duplicate"}}}},
+			{Task: models.Task{Title: "Second card", Assignees: []*user.User{{Username: "wekan-id"}}}},
+		},
+	}
+	require.NoError(t, InsertFromStructureWithAssigneeMapping([]*models.ProjectWithTasksAndBuckets{project}, &user.User{ID: 1}, map[string]string{
+		"wekan-id": "user2", "duplicate": "user2",
+	}))
+	db.AssertExists(t, "users_projects", map[string]any{"project_id": project.ID, "user_id": 2, "permission": models.PermissionRead}, false)
+	for _, task := range project.Tasks {
+		require.Len(t, task.Assignees, 1)
+		db.AssertExists(t, "task_assignees", map[string]any{"task_id": task.ID, "user_id": 2}, false)
+	}
+}

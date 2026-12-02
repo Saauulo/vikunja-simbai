@@ -55,35 +55,11 @@ func CheckOptionalServices(emit func(CheckGroup)) {
 }
 
 func checkRedis() CheckGroup {
-	// Initialize Redis
-	red.InitRedis()
-
-	r := red.GetRedis()
-	if r == nil {
+	if err := red.InitRedis(); err != nil {
 		return CheckGroup{
 			Name: "Redis",
 			Results: []CheckResult{
-				{
-					Name:   "Connection",
-					Passed: false,
-					Error:  "Redis client not initialized",
-				},
-			},
-		}
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err := r.Ping(ctx).Err(); err != nil {
-		return CheckGroup{
-			Name: "Redis",
-			Results: []CheckResult{
-				{
-					Name:   "Connection",
-					Passed: false,
-					Error:  err.Error(),
-				},
+				{Name: "Connection", Passed: false, Error: err.Error()},
 			},
 		}
 	}
