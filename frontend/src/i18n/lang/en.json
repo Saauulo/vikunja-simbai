@@ -1445,10 +1445,12 @@
         "hours": "Every hour | Every {count} hours",
         "days": "Every day | Every {count} days",
         "weeks": "Every week | Every {count} weeks",
-        "fromCurrentDate": "{interval}, from completion date"
+        "fromCurrentDate": "{interval}, from completion date",
+        "calendarDays": "{interval}, at the same local time"
       },
       "mode": "Repeat mode",
       "monthly": "Monthly",
+      "calendarDays": "Calendar days (instance time zone)",
       "fromCurrentDate": "From completion date",
       "each": "Each",
       "specifyAmount": "Specify an amount…",

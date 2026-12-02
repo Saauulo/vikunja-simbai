@@ -27,6 +27,12 @@
     "planGuide": "Cómo configurar el plan de esta instancia"
   },
   "task": {
+    "repeat": {
+      "calendarDays": "Días de calendario (zona horaria de la instancia)",
+      "summary": {
+        "calendarDays": "{interval}, a la misma hora local"
+      }
+    },
     "watcher": {
       "title": "Añadir seguidor",
       "search": "Buscar miembros del proyecto",

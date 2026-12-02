@@ -949,6 +949,9 @@ const repeatSummary = computed(() => {
 		return t('task.repeat.fromCurrentDate')
 	}
 	const interval = t(`task.repeat.summary.${type}`, {count: amount}, amount)
+	if (task.value.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_CALENDAR_DAYS) {
+		return t('task.repeat.summary.calendarDays', {interval})
+	}
 	return fromCurrentDate
 		? t('task.repeat.summary.fromCurrentDate', {interval})
 		: interval

@@ -1267,7 +1267,7 @@ func addTaskResource(collectionProjectID int64, task *models.Task, rr *VikunjaPr
 
 func applyCaldavRecurrence(stored, incoming *models.Task) {
 	// An unchanged exported interval omits the app-specific scheduling mode.
-	keepMode := stored.RepeatMode == models.TaskRepeatModeFromCurrentDate &&
+	keepMode := (stored.RepeatMode == models.TaskRepeatModeFromCurrentDate || stored.RepeatMode == models.TaskRepeatModeCalendarDays) &&
 		incoming.RepeatMode == models.TaskRepeatModeDefault &&
 		incoming.RepeatAfter > 0 && incoming.RepeatAfter == stored.RepeatAfter
 	stored.RepeatAfter = incoming.RepeatAfter
