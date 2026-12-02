@@ -2,6 +2,8 @@ import {test, expect} from '../../support/fixtures'
 import {ProjectFactory} from '../../factories/project'
 import {TaskFactory} from '../../factories/task'
 import {BucketFactory} from '../../factories/bucket'
+import {UserFactory} from '../../factories/user'
+import {login} from '../../support/authenticateUser'
 import {createDefaultViews} from '../project/prepareProjects'
 
 async function seedTasks(userId: number, numberOfTasks = 5, startDueDate = new Date()) {
@@ -32,9 +34,12 @@ async function seedTasks(userId: number, numberOfTasks = 5, startDueDate = new D
 }
 
 test.describe('Sidebar Resize', () => {
-	test('should not reload tasks when resizing the sidebar', async ({authenticatedPage: page, currentUser}) => {
+	test('should not reload tasks when resizing the sidebar', async ({page, apiContext}) => {
 		await page.setViewportSize({width: 1280, height: 720})
+		// Saving settings fills in a missing timezone, which legitimately reloads task filters.
+		const [currentUser] = await UserFactory.create(1, {timezone: 'GMT'})
 		await seedTasks(currentUser.id, 5)
+		await login(page, apiContext, currentUser)
 
 		await page.goto('/')
 		await page.waitForLoadState('networkidle')
