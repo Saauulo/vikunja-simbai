@@ -5,6 +5,7 @@ test.describe('OpenID Login', () => {
 	test('logs in via Dex provider', async ({page}) => {
 		await setupApiUrl(page)
 		await page.goto('/login')
+		const appOrigin = new URL(page.url()).origin
 		await page.locator('text=Dex').click()
 
 		// Wait for navigation to Dex origin
@@ -16,9 +17,9 @@ test.describe('OpenID Login', () => {
 		await page.locator('#submit-login').click()
 
 		// Should redirect back to the app
-		await expect(page).toHaveURL(/\//)
-		await expect(page.locator('main.app-content .content h1')).toContainText('test')
-		await expect(page.locator('.show-tasks h2')).toContainText('Current Tasks')
+		await expect(page).toHaveURL(url => url.origin === appOrigin && url.pathname === '/')
+		await expect(page.getByRole('heading', {level: 1, name: /\btest\b/i})).toBeVisible()
+		await expect(page.getByRole('heading', {name: 'Current Tasks', exact: true})).toBeVisible()
 	})
 
 })

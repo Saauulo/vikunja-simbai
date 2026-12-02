@@ -109,6 +109,10 @@
                 "subject_new": "%[1]s mentioned you in a new task \"%[2]s\" (%[3]s)",
                 "subject": "%[1]s mentioned you in a task \"%[2]s\" (%[3]s)"
             },
+            "due_today": {
+                "subject": "Tasks due today",
+                "message": "These are your unfinished tasks due today."
+            },
             "overdue": {
                 "subject": "Task \"%[1]s\" (%[2]s) is overdue",
                 "message": "This is a friendly reminder of the task \"%[1]s\" (%[2]s) which is overdue %[3]s and not yet done.",

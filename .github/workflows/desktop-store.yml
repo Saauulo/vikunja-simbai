@@ -1,0 +1,51 @@
+name: Build SIMBAI for Microsoft Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Store package version (major.minor.patch)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    env:
+      SIMBAI_STORE_VERSION: ${{ inputs.version }}
+      SIMBAI_STORE_IDENTITY_NAME: ${{ vars.SIMBAI_STORE_IDENTITY_NAME }}
+      SIMBAI_STORE_PUBLISHER: ${{ vars.SIMBAI_STORE_PUBLISHER }}
+      SIMBAI_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.SIMBAI_STORE_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: desktop/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Validate Store inputs
+        working-directory: desktop
+        run: |
+          node --test store-package.test.js
+          node -e "require('./store-package').storePackageConfig(process.env.SIMBAI_STORE_VERSION, process.env)"
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Build Windows Store package
+        working-directory: desktop
+        run: |
+          pnpm install --frozen-lockfile
+          node build.js "$env:SIMBAI_STORE_VERSION" true --store
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simbai-microsoft-store-x64
+          path: desktop/dist/SIMBAI-Store-*.appx
+          if-no-files-found: error

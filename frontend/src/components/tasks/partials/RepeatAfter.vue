@@ -35,7 +35,8 @@
 					<select
 						id="repeatMode"
 						v-model="task.repeat_mode"
-						@change="updateData"
+						:disabled="disabled"
+						@change="changeMode"
 					>
 						<option :value="TASK_REPEAT_MODES.REPEAT_MODE_DEFAULT">
 							{{ $t('misc.default') }}
@@ -45,6 +46,9 @@
 						</option>
 						<option :value="TASK_REPEAT_MODES.REPEAT_MODE_FROM_CURRENT_DATE">
 							{{ $t('task.repeat.fromCurrentDate') }}
+						</option>
+						<option :value="TASK_REPEAT_MODES.REPEAT_MODE_CALENDAR_DAYS">
+							{{ $t('task.repeat.calendarDays') }}
 						</option>
 					</select>
 				</div>
@@ -76,7 +80,10 @@
 							:disabled="disabled || undefined"
 							@change="updateData"
 						>
-							<option value="hours">
+							<option
+								v-if="task.repeat_mode !== TASK_REPEAT_MODES.REPEAT_MODE_CALENDAR_DAYS"
+								value="hours"
+							>
 								{{ $t('task.repeat.hours') }}
 							</option>
 							<option value="days">
@@ -138,19 +145,25 @@ watch(
 	},
 )
 
+function changeMode() {
+	if (task.value.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_CALENDAR_DAYS &&
+		(!repeatAfter.amount || repeatAfter.type === 'hours')) {
+		Object.assign(repeatAfter, {amount: 1, type: 'days'})
+	}
+	updateData()
+}
+
 function updateData() {
-	if (!task.value || 
-		(task.value.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_DEFAULT && repeatAfter.amount === 0) ||
-		(task.value.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_FROM_CURRENT_DATE && repeatAfter.amount === 0)
-	) {
-		return
+	const amount = Number(repeatAfter.amount)
+	if (task.value.repeat_mode !== TASK_REPEAT_MODES.REPEAT_MODE_MONTH) {
+		if (amount === 0) {
+			return
+		}
+		if (!Number.isInteger(amount) || amount < 0) {
+			error({message: t('task.repeat.invalidAmount')})
+			return
+		}
 	}
-
-	if (task.value.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_DEFAULT && repeatAfter.amount < 0) {
-		error({message: t('task.repeat.invalidAmount')})
-		return
-	}
-
 	task.value.repeat_after = repeatAfterToSeconds(repeatAfter as IRepeatAfter)
 	emit('update:modelValue', task.value)
 }

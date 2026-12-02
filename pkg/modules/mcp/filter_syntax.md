@@ -30,6 +30,7 @@ A filter is one or more conditions of the form `field operator value`.
 | `reminders` | date | matches if any reminder matches |
 | `title`, `description` | text | use `like` for partial matches |
 | `project` / `project_id` | number | project ID |
+| `project_archived` | bool | Use `= true` to match archived projects or `= false` for active projects. Mentioning this field allows the filter to consider archived projects. |
 | `labels` | number | label ID, not the label title |
 | `assignees` | text | username |
 | `created_by` | text | username |
@@ -83,7 +84,7 @@ Anchoring math on a fixed date (`2026-01-31||+1M`) is not supported in filters; 
 
 ## Nulls
 
-Tasks without a value for a filtered field (e.g. no due date) are excluded. Pass `filter_include_nulls: true` to include them.
+Tasks without a value for a filtered field (e.g. no due date) are excluded. Pass `filter_include_nulls: true` to include them alongside matches. Use `due_date = null` for tasks without a due date and `due_date != null` for tasks with one. Both operators also support `start_date`, `end_date`, `done_at`, `labels`, `assignees`, and `reminders`.
 
 ## Examples
 

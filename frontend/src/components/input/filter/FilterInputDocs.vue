@@ -31,6 +31,7 @@ const showDocs = ref(false)
 			<li><code>createdBy</code>: {{ $t('filters.query.help.fields.createdBy') }}</li>
 			<li><code>labels</code>: {{ $t('filters.query.help.fields.labels') }}</li>
 			<li><code>project</code>: {{ $t('filters.query.help.fields.project') }}</li>
+			<li><code>projectArchived = true</code>: {{ $t('filters.query.help.examples.archivedProjects') }}</li>
 			<li><code>reminders</code>: {{ $t('filters.query.help.fields.reminders') }}</li>
 			<li><code>created</code>: {{ $t('filters.query.help.fields.created') }}</li>
 			<li><code>updated</code>: {{ $t('filters.query.help.fields.updated') }}</li>
@@ -58,6 +59,7 @@ const showDocs = ref(false)
 		<ul>
 			<li><code>priority = 4</code>: {{ $t('filters.query.help.examples.priorityEqual') }}</li>
 			<li><code>dueDate &lt; now</code>: {{ $t('filters.query.help.examples.dueDatePast') }}</li>
+			<li><code>dueDate = null</code>: {{ $t('filters.query.help.examples.noDueDate') }}</li>
 			<li>
 				<code>done = false &amp;&amp; priority &gt;= 3</code>:
 				{{ $t('filters.query.help.examples.undoneHighPriority') }}

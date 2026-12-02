@@ -344,8 +344,6 @@ func parseFilterCond(filter, timezone string, includeNulls bool) (cond builder.C
 		return nil, false, err
 	}
 
-	// convertFiltersToDBFilterCond rewrites the field names in place, so this has
-	// to be answered before it runs.
 	joinTaskBuckets = hasBucketIDInParsedFilter(parsedFilters)
 
 	cond, err = convertFiltersToDBFilterCond(parsedFilters, includeNulls)

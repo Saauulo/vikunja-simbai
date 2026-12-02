@@ -243,6 +243,13 @@
 										@toggle="toggleSubscription"
 									/>
 									<DropdownItem
+										v-if="canWrite && !authStore.isLinkShareAuth && !project?.is_archived"
+										icon="user"
+										@click="showWatcherDialog = true"
+									>
+										{{ $t('task.watcher.title') }}
+									</DropdownItem>
+									<DropdownItem
 										icon="paperclip"
 										@click="openAttachments()"
 									>
@@ -513,6 +520,13 @@
 		>
 			<Icon icon="chevron-down" />
 		</BaseButton>
+		<TaskWatcherDialog
+			v-if="showWatcherDialog && task.id && task.project_id"
+			:key="task.id"
+			:task-id="task.id"
+			:project-id="task.project_id"
+			@close="showWatcherDialog = false"
+		/>
 	</div>
 </template>
 
@@ -556,6 +570,7 @@ import PrioritySelect from '@/components/tasks/partials/PrioritySelect.vue'
 import RelatedTasks from '@/components/tasks/partials/RelatedTasks.vue'
 import Reminders from '@/components/tasks/partials/Reminders.vue'
 import RepeatAfter from '@/components/tasks/partials/RepeatAfter.vue'
+import TaskWatcherDialog from '@/components/tasks/partials/TaskWatcherDialog.vue'
 import TaskPropertyRow from '@/components/tasks/partials/TaskPropertyRow.vue'
 import TaskSubscription from '@/components/misc/Subscription.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
@@ -768,6 +783,9 @@ const projectRoute = computed(() => ({
 	hash: route.hash,
 }))
 
+const showWatcherDialog = ref(false)
+watch(() => task.value.id, () => { showWatcherDialog.value = false })
+
 const canWrite = computed(() => (
 	(taskQuery.task.value?.max_permission ?? 0) > PERMISSIONS.READ
 ))
@@ -931,6 +949,9 @@ const repeatSummary = computed(() => {
 		return t('task.repeat.fromCurrentDate')
 	}
 	const interval = t(`task.repeat.summary.${type}`, {count: amount}, amount)
+	if (task.value.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_CALENDAR_DAYS) {
+		return t('task.repeat.summary.calendarDays', {interval})
+	}
 	return fromCurrentDate
 		? t('task.repeat.summary.fromCurrentDate', {interval})
 		: interval

@@ -52,6 +52,7 @@ const (
 	TaskRepeatModeDefault TaskRepeatMode = iota
 	TaskRepeatModeMonth
 	TaskRepeatModeFromCurrentDate
+	TaskRepeatModeCalendarDays
 )
 
 // MaxTaskRepeatAfterSeconds caps repeat_after at ten years. Sized to
@@ -72,7 +73,7 @@ func validateTaskForCreation(t *Task) error {
 		return ErrTaskCannotBeEmpty{}
 	}
 
-	return validateRepeatAfter(t.RepeatAfter)
+	return t.validateRecurrence()
 }
 
 const MaxTaskTitleLength = 1000
@@ -111,7 +112,7 @@ type Task struct {
 	// An amount in seconds this task repeats itself. If this is set, when marking the task as done, it will mark itself as "undone" and then increase all remindes and the due date by its amount.
 	RepeatAfter int64 `xorm:"bigint INDEX null" json:"repeat_after" valid:"range(0|9223372036854775807)" doc:"The interval in seconds this task repeats. When set, marking the task done re-opens it and bumps its reminders and due date by this amount."`
 	// Can have three possible values which will trigger when the task is marked as done: 0 = repeats after the amount specified in repeat_after, 1 = repeats all dates each months (ignoring repeat_after), 3 = repeats from the current date rather than the last set date.
-	RepeatMode TaskRepeatMode `xorm:"not null default 0" json:"repeat_mode" doc:"How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from the current date rather than the last set date."`
+	RepeatMode TaskRepeatMode `xorm:"not null default 0" json:"repeat_mode" doc:"How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from completion, 3 = whole calendar days at the same local time in the instance time zone."`
 	// The task priority. Can be anything you want, it is possible to sort by this later.
 	Priority int64 `xorm:"bigint null" json:"priority"`
 	// When this task starts.
@@ -293,6 +294,13 @@ func (t *Task) ReadAll(_ *xorm.Session, _ web.Auth, _ string, _ int, _ int) (res
 
 func getFilterCond(f *taskFilter, includeNulls bool) (cond builder.Cond, err error) {
 	field := f.field
+
+	if f.value == nil {
+		if f.comparator == taskFilterComparatorNotEquals {
+			return builder.NotNull{field}, nil
+		}
+		return builder.IsNull{field}, nil
+	}
 
 	switch f.comparator {
 	case taskFilterComparatorEquals:
@@ -1528,13 +1536,19 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 		return err
 	}
 
+	if t.Done && !ot.Done {
+		if err := checkTaskCompletionDependencies(s, t.ID); err != nil {
+			return err
+		}
+	}
+
 	if len(fields) == 0 || fieldSet["assignees"] {
 		if err := ot.updateTaskAssignees(s, t.Assignees, a); err != nil {
 			return err
 		}
 	}
 
-	if err := validateRepeatAfter(t.RepeatAfter); err != nil {
+	if err := t.validateRecurrence(); err != nil {
 		return err
 	}
 
@@ -2007,6 +2021,72 @@ func setTaskDatesDefault(oldTask, newTask *Task) {
 	newTask.Done = false
 }
 
+const secondsPerCalendarDay = 86400
+
+func (t *Task) validateRecurrence() error {
+	if err := validateRepeatAfter(t.RepeatAfter); err != nil {
+		return err
+	}
+	if t.RepeatMode == TaskRepeatModeCalendarDays && (t.RepeatAfter == 0 || t.RepeatAfter%secondsPerCalendarDay != 0) {
+		return InvalidFieldErrorWithMessage([]string{"repeat_after"}, "Calendar recurrence requires a positive whole number of days.")
+	}
+	return nil
+}
+
+func setTaskDatesCalendarDays(oldTask, newTask *Task, now time.Time, loc *time.Location) {
+	days := int(oldTask.RepeatAfter / secondsPerCalendarDay)
+	if days <= 0 {
+		return
+	}
+
+	anchor := oldTask.DueDate
+	if anchor.IsZero() {
+		anchor = oldTask.StartDate
+	}
+	if anchor.IsZero() {
+		anchor = oldTask.EndDate
+	}
+	if anchor.IsZero() {
+		for _, reminder := range oldTask.Reminders {
+			if reminder != nil && !reminder.Reminder.IsZero() && (anchor.IsZero() || reminder.Reminder.Before(anchor)) {
+				anchor = reminder.Reminder
+			}
+		}
+	}
+
+	advance := days
+	if !anchor.IsZero() && anchor.Before(now) {
+		calendarDay := func(value time.Time) int64 {
+			year, month, day := value.In(loc).Date()
+			return time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Unix() / secondsPerCalendarDay
+		}
+		difference := int(calendarDay(now) - calendarDay(anchor))
+		advance = max(days, (difference/days)*days)
+		if !anchor.In(loc).AddDate(0, 0, advance).After(now) {
+			advance += days
+		}
+	}
+
+	shift := func(value time.Time) time.Time {
+		if value.IsZero() {
+			return value
+		}
+		return value.In(loc).AddDate(0, 0, advance)
+	}
+	newTask.DueDate = shift(oldTask.DueDate)
+	newTask.StartDate = shift(oldTask.StartDate)
+	newTask.EndDate = shift(oldTask.EndDate)
+	newTask.Reminders = make([]*TaskReminder, 0, len(oldTask.Reminders))
+	for _, reminder := range oldTask.Reminders {
+		if reminder != nil {
+			next := *reminder
+			next.Reminder = shift(next.Reminder)
+			newTask.Reminders = append(newTask.Reminders, &next)
+		}
+	}
+	newTask.Done = false
+}
+
 func setTaskDatesMonthRepeat(oldTask, newTask *Task) {
 	if !oldTask.DueDate.IsZero() {
 		newTask.DueDate = addOneMonthToDate(oldTask.DueDate)
@@ -2144,6 +2224,8 @@ func updateDone(oldTask *Task, newTask *Task) (updateDoneAt bool) {
 			setTaskDatesMonthRepeat(oldTask, newTask)
 		case TaskRepeatModeFromCurrentDate:
 			setTaskDatesFromCurrentDateRepeat(oldTask, newTask)
+		case TaskRepeatModeCalendarDays:
+			setTaskDatesCalendarDays(oldTask, newTask, time.Now(), config.GetTimeZone())
 		case TaskRepeatModeDefault:
 			setTaskDatesDefault(oldTask, newTask)
 		}

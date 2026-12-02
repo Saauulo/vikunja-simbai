@@ -27,6 +27,19 @@
     "planGuide": "Cómo configurar el plan de esta instancia"
   },
   "task": {
+    "repeat": {
+      "calendarDays": "Días de calendario (zona horaria de la instancia)",
+      "summary": {
+        "calendarDays": "{interval}, a la misma hora local"
+      }
+    },
+    "watcher": {
+      "title": "Añadir seguidor",
+      "search": "Buscar miembros del proyecto",
+      "person": "Miembro del proyecto",
+      "select": "Elige un miembro",
+      "added": "Seguidor añadido."
+    },
     "show": {
       "noDates": "Incluir tareas sin fecha",
       "noTasksInRange": "No hay tareas en este rango.",
@@ -59,7 +72,18 @@
     }
   },
   "filters": {
-    "noResults": "Sin resultados"
+    "noResults": "Sin resultados",
+    "query": {
+      "help": {
+        "examples": {
+          "archivedProjects": "Muestra las tareas de proyectos archivados",
+          "noDueDate": "Muestra las tareas sin fecha de vencimiento"
+        }
+      }
+    }
+  },
+  "error": {
+    "4043": "Completa primero las tareas que bloquean esta tarea."
   },
   "admin": {
     "inviteLinks": {

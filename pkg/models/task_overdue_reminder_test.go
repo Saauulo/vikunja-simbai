@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"code.vikunja.io/api/pkg/config"
 	"code.vikunja.io/api/pkg/db"
 	"code.vikunja.io/api/pkg/events"
 	"code.vikunja.io/api/pkg/user"
@@ -605,7 +606,7 @@ func TestSendOverdueRemindersScopesProjectsPerUser(t *testing.T) {
 		3: {user: &user.User{ID: 3}, assigned: map[int64]*Task{}, followed: map[int64]*Task{32: task32}},
 	}
 
-	require.NoError(t, sendOverdueReminders(s, uts, false, false, true))
+	require.NoError(t, sendOverdueReminders(s, uts, time.Now(), false, false, true))
 
 	dispatched := events.GetDispatchedEvents((&TasksOverdueEvent{}).Name())
 	require.Len(t, dispatched, 2)
@@ -622,4 +623,17 @@ func TestSendOverdueRemindersScopesProjectsPerUser(t *testing.T) {
 			t.Fatalf("unexpected user %d", ev.User.ID)
 		}
 	}
+}
+
+func TestOverdueEmailWeekdaysUseAccountTimeZone(t *testing.T) {
+	old := config.ServiceOverdueEmailWeekdaysOnly.GetBool()
+	t.Cleanup(func() { config.ServiceOverdueEmailWeekdaysOnly.Set(old) })
+
+	now := time.Date(2026, 12, 4, 23, 30, 0, 0, time.UTC)
+	config.ServiceOverdueEmailWeekdaysOnly.Set(true)
+	require.False(t, shouldSendOverdueEmail(now, "Europe/Madrid"))
+	require.True(t, shouldSendOverdueEmail(now, "America/New_York"))
+
+	config.ServiceOverdueEmailWeekdaysOnly.Set(false)
+	require.True(t, shouldSendOverdueEmail(now, "Europe/Madrid"))
 }

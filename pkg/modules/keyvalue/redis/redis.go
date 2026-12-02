@@ -35,8 +35,6 @@ type Storage struct {
 
 // NewStorage creates a new redis key value storage
 func NewStorage() *Storage {
-	red.InitRedis()
-
 	return &Storage{
 		client: red.GetRedis(),
 	}

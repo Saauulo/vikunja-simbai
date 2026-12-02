@@ -59,6 +59,16 @@ func caldavConfig(storage data.Storage, principalPath string) caldav.Config {
 	}
 }
 
+// CalDAV clients can keep a collection URL after its project stops being advertised.
+func hidesArchivedProject(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, "PROPFIND", "REPORT":
+		return true
+	default:
+		return false
+	}
+}
+
 // ProjectHandler returns all tasks from a project
 func ProjectHandler(c *echo.Context) error {
 	project, err := getProjectFromParam(c)
@@ -67,6 +77,9 @@ func ProjectHandler(c *echo.Context) error {
 	}
 	if err != nil {
 		return err
+	}
+	if project.IsArchived && hidesArchivedProject(c.Request().Method) {
+		return c.String(http.StatusNotFound, "Project not found")
 	}
 
 	u, err := getBasicAuthUserFromContext(c)
@@ -193,6 +206,9 @@ func TaskHandler(c *echo.Context) error {
 
 	if err != nil {
 		return err
+	}
+	if project.IsArchived && hidesArchivedProject(c.Request().Method) {
+		return c.String(http.StatusNotFound, "Project not found")
 	}
 
 	u, err := getBasicAuthUserFromContext(c)

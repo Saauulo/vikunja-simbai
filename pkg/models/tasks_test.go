@@ -1975,3 +1975,39 @@ func TestAddOneMonthToDate(t *testing.T) {
 		})
 	}
 }
+
+func TestTaskCalendarRecurrence(t *testing.T) {
+	loc, err := time.LoadLocation("Europe/Madrid")
+	require.NoError(t, err)
+	old := &Task{
+		RepeatAfter: secondsPerCalendarDay,
+		RepeatMode:  TaskRepeatModeCalendarDays,
+		StartDate:   time.Date(2026, 3, 28, 8, 0, 0, 0, loc),
+		DueDate:     time.Date(2026, 3, 28, 9, 0, 0, 0, loc),
+		EndDate:     time.Date(2026, 3, 28, 10, 0, 0, 0, loc),
+		Reminders:   []*TaskReminder{{Reminder: time.Date(2026, 3, 28, 7, 0, 0, 0, loc)}},
+	}
+	completed := old.DueDate.Add(time.Minute)
+	next := &Task{Done: true}
+	setTaskDatesCalendarDays(old, next, completed, loc)
+	require.False(t, next.Done)
+	require.True(t, next.DueDate.Equal(time.Date(2026, 3, 29, 9, 0, 0, 0, loc)))
+	require.Equal(t, 23*time.Hour, next.DueDate.Sub(old.DueDate))
+	require.Equal(t, 8, next.StartDate.In(loc).Hour())
+	require.Equal(t, 10, next.EndDate.In(loc).Hour())
+	require.Equal(t, 7, next.Reminders[0].Reminder.In(loc).Hour())
+	require.Equal(t, 28, old.Reminders[0].Reminder.In(loc).Day())
+
+	setTaskDatesCalendarDays(old, next, time.Date(2026, 4, 2, 9, 0, 0, 0, loc), loc)
+	require.True(t, next.DueDate.Equal(time.Date(2026, 4, 3, 9, 0, 0, 0, loc)))
+
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+	u := &user.User{ID: 1}
+	task := &Task{Title: "Calendar recurrence", ProjectID: 1, RepeatMode: TaskRepeatModeCalendarDays, RepeatAfter: 3600}
+	require.ErrorContains(t, task.Create(s, u), "whole number of days")
+	task.RepeatAfter = secondsPerCalendarDay
+	require.NoError(t, task.Create(s, u))
+	require.ErrorContains(t, (&Task{ID: task.ID, RepeatAfter: 3600}).updateSingleTask(s, u, []string{"repeat_after"}), "whole number of days")
+}

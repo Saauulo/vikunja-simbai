@@ -149,6 +149,9 @@ func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
 	var doneChanged bool
 	if view.DoneBucketID != 0 {
 		if view.DoneBucketID == b.BucketID && !task.Done {
+			if err := checkTaskCompletionDependencies(s, task.ID); err != nil {
+				return err
+			}
 			doneChanged = true
 			task.Done = true
 			if task.isRepeating() {
@@ -190,6 +193,7 @@ func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
 				"start_date",
 				"end_date",
 				"done_at",
+				"description",
 			).
 			Update(task)
 		if err != nil {

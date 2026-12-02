@@ -22,6 +22,9 @@ import (
 	"strings"
 	"testing"
 
+	"code.vikunja.io/api/pkg/db"
+	"code.vikunja.io/api/pkg/models"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -308,4 +311,31 @@ func TestDiscoveryFullChain(t *testing.T) {
 		assert.Contains(t, body4, "Project 36 for Caldav tests",
 			"Step 4: Should list Project 36")
 	})
+}
+
+func TestArchivedCalendarIsNotReturned(t *testing.T) {
+	e := setupTestEnv(t)
+	const path = "/dav/projects/36"
+	const taskPath = path + "/archive-regression.ics"
+
+	vtodo := NewVTodo("archive-regression", "Still stored").Build()
+	assertResponseStatus(t, caldavPUT(t, e, taskPath, vtodo), http.StatusCreated)
+	assertResponseStatus(t, caldavGET(t, e, taskPath), http.StatusOK)
+	s := db.NewSession()
+	defer s.Close()
+	_, err := s.ID(36).Cols("is_archived").Update(&models.Project{IsArchived: true})
+	require.NoError(t, err)
+	require.NoError(t, s.Commit())
+
+	discovery := caldavPROPFIND(t, e, "/dav/projects", "1", PropfindCalendarCollectionProperties)
+	assertResponseStatus(t, discovery, http.StatusMultiStatus)
+	assert.NotContains(t, discovery.Body.String(), "Project 36 for Caldav tests")
+	assert.Contains(t, discovery.Body.String(), "Project 38 for Caldav tests")
+
+	assertResponseStatus(t, caldavPROPFIND(t, e, path, "1", PropfindCalendarCollectionProperties), http.StatusNotFound)
+	assertResponseStatus(t, caldavGET(t, e, taskPath), http.StatusNotFound)
+	options := caldavRequest(t, e, http.MethodOptions, path, "", nil)
+	assertResponseStatus(t, options, http.StatusOK)
+	assert.NotContains(t, options.Header().Get("Allow"), "PUT")
+	assert.Empty(t, options.Body.String())
 }

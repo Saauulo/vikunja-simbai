@@ -577,14 +577,18 @@ func tasksWithoutBucketInView(s *xorm.Session, pv *ProjectView) (taskIDs []int64
 // Saved filter views have no project of their own, their task set only exists
 // once the filter is evaluated.
 func filteredTasksWithoutBucketInView(s *xorm.Session, viewID int64, sf *SavedFilter) (taskIDs []int64, err error) {
-	filterCond, joinTaskBuckets, err := parseFilterCond(sf.Filters.Filter, sf.Filters.FilterTimezone, sf.Filters.FilterIncludeNulls)
+	parsedFilters, err := getTaskFiltersFromFilterString(sf.Filters.Filter, sf.Filters.FilterTimezone)
+	if err != nil {
+		return nil, err
+	}
+	filterCond, err := convertFiltersToDBFilterCond(parsedFilters, sf.Filters.FilterIncludeNulls)
 	if err != nil {
 		return nil, err
 	}
 
 	// The filter alone matches tasks across the whole instance, restrict it to
 	// what its owner can actually see.
-	projects, err := getRelevantProjectsFromCollection(s, &user.User{ID: sf.OwnerID}, &TaskCollection{})
+	projects, err := getRelevantProjectsFromCollection(s, &user.User{ID: sf.OwnerID}, &TaskCollection{}, hasTaskFilterField(parsedFilters, taskPropertyProjectArchived))
 	if err != nil {
 		return nil, err
 	}
@@ -596,7 +600,7 @@ func filteredTasksWithoutBucketInView(s *xorm.Session, viewID int64, sf *SavedFi
 	return taskIDsWithoutBucketInView(s, viewID, builder.And(
 		builder.In("tasks.project_id", projectIDs),
 		filterCond,
-	), joinTaskBuckets)
+	), hasBucketIDInParsedFilter(parsedFilters))
 }
 
 func taskIDsMatching(s *xorm.Session, cond builder.Cond) (taskIDs []int64, err error) {

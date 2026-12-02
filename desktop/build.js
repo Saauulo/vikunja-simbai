@@ -18,6 +18,8 @@ const fs = require('fs')
 const path = require('path')
 const {execSync} = require('child_process')
 
+const {storePackageConfig} = require('./store-package')
+
 const API_URL_SCRIPT_RE = /<script>(?:(?!<\/script>)[\s\S])*window\.API_URL(?:(?!<\/script>)[\s\S])*<\/script>/
 const INLINE_SCRIPT_RE = /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi
 
@@ -72,12 +74,13 @@ async function main() {
 	const args = process.argv.slice(2)
 	if (args.length === 0) {
 		console.error('Error: Version placeholder argument is required.')
-		console.error('Usage: node build-script.js <version-placeholder> [rename-version]')
+		console.error('Usage: node build-script.js <version-placeholder> [rename-version] [--store]')
 		process.exit(1)
 	}
 
 	const versionPlaceholder = args[0]
-	const renameDistFiles = args[1] === 'true' || false
+	const renameDistFiles = args[1] === 'true'
+	const windowsStore = args.includes('--store')
 	const frontendSourceDir = path.resolve(__dirname, '../frontend/dist')
 	const frontendDir = path.resolve(__dirname, 'frontend')
 	const indexFilePath = path.join(frontendDir, 'index.html')
@@ -86,6 +89,7 @@ async function main() {
 	console.log(`Building version ${versionPlaceholder}`)
 
 	try {
+		const appx = windowsStore ? storePackageConfig(versionPlaceholder, process.env) : null
 		console.log('Step 1: Copying frontend files...')
 		if (fs.existsSync(frontendDir)) {
 			console.log('Removing existing frontend directory...')
@@ -119,9 +123,19 @@ async function main() {
 		)
 
 		console.log('Step 4: Installing dependencies and building...')
-		execSync('pnpm dist', {stdio: 'inherit'})
+		if (appx) {
+			const {Arch, build, Platform} = require('electron-builder')
+			const {build: config} = JSON.parse(await fs.promises.readFile(packageJsonPath, 'utf8'))
+			await build({
+				config: {...config, appx},
+				targets: Platform.WINDOWS.createTarget(['appx'], Arch.x64),
+				publish: 'never',
+			})
+		} else {
+			execSync('pnpm dist', {stdio: 'inherit'})
+		}
 
-		if (!renameDistFiles) {
+		if (!renameDistFiles && !windowsStore) {
 			console.log('Step 5: Renaming release files...')
 			await renameDistFilesToUnstable(versionPlaceholder)
 		}

@@ -58,7 +58,13 @@ func LightInit() {
 	}
 
 	// Init redis
-	red.InitRedis()
+	if err := red.InitRedis(); err != nil {
+		if red.Required() {
+			log.Fatalf("Could not initialize required Redis connection: %s", err)
+		}
+		log.Warningf("Disabling optional Redis connection for this process: %s", err)
+		config.RedisEnabled.Set(false)
+	}
 
 	// Init keyvalue store
 	keyvalue.InitStorage()
@@ -138,6 +144,7 @@ func FullInit() {
 	cron.Init()
 	models.RegisterReminderCron()
 	models.RegisterOverdueReminderCron()
+	models.RegisterDueTodayEmailCron()
 	models.RegisterUserDeletionCron()
 	models.RegisterTaskCleanupCron()
 	models.RegisterProjectCleanupCron()

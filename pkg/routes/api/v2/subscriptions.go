@@ -34,13 +34,19 @@ type subscriptionPathParams struct {
 	EntityID int64  `path:"entityID" doc:"The numeric id of the entity to (un)subscribe from."`
 }
 
+type subscriptionCreateParams struct {
+	Entity   string `path:"entity" enum:"project,task" doc:"The kind of entity to subscribe to. Either project or task."`
+	EntityID int64  `path:"entityID" doc:"The numeric id of the project or task."`
+	UserID   int64  `query:"user_id" minimum:"1" doc:"Optionally adds another active user as a task watcher. Requires write access to the task and read access for that user."`
+}
+
 func RegisterSubscriptionRoutes(api huma.API) {
 	tags := []string{"subscriptions"}
 
 	Register(api, huma.Operation{
 		OperationID: "subscriptions-create",
 		Summary:     "Subscribe to an entity",
-		Description: "Subscribes the authenticated user to a project or task so they receive its notifications. The user needs read access to the entity. Fails if the user is already subscribed, directly or through a parent project. Subscribing again after an opt-out lifts it.",
+		Description: "Subscribes the authenticated user to a project or task so they receive its notifications. The user needs read access to the entity. Fails if the user is already subscribed, directly or through a parent project. Subscribing again after their own opt-out lifts it. A writer can pass user_id to add another active user who can read the task. This preserves existing opt-outs.",
 		Method:      http.MethodPost,
 		Path:        "/subscriptions/{entity}/{entityID}",
 		Tags:        tags,
@@ -58,12 +64,12 @@ func RegisterSubscriptionRoutes(api huma.API) {
 
 func init() { AddRouteRegistrar(RegisterSubscriptionRoutes) }
 
-func subscriptionsCreate(ctx context.Context, in *subscriptionPathParams) (*singleBody[models.Subscription], error) {
+func subscriptionsCreate(ctx context.Context, in *subscriptionCreateParams) (*singleBody[models.Subscription], error) {
 	a, err := authFromCtx(ctx)
 	if err != nil {
 		return nil, err
 	}
-	sb := &models.Subscription{Entity: in.Entity, EntityID: in.EntityID}
+	sb := &models.Subscription{Entity: in.Entity, EntityID: in.EntityID, WatcherID: in.UserID}
 	if err := handler.DoCreate(ctx, sb, a); err != nil {
 		return nil, translateDomainError(err)
 	}

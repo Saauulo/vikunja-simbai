@@ -136,6 +136,54 @@ func formatDuration(duration time.Duration) string {
 		strconv.FormatInt(seconds, 10) + `S`
 }
 
+// parseTaskRecurrence translates only rules the current task model can represent.
+func parseTaskRecurrence(rule string, due time.Time) (int64, models.TaskRepeatMode, bool) {
+	const defaultMode = models.TaskRepeatModeDefault
+	if rule == "" {
+		return 0, defaultMode, true
+	}
+
+	parts := make(map[string]string)
+	for _, part := range strings.Split(strings.ToUpper(rule), ";") {
+		key, value, ok := strings.Cut(part, "=")
+		if !ok || value == "" || parts[key] != "" {
+			return 0, defaultMode, false
+		}
+		parts[key] = value
+	}
+
+	interval := int64(1)
+	if raw, ok := parts["INTERVAL"]; ok {
+		number, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || number < 1 {
+			return 0, defaultMode, false
+		}
+		interval = number
+	}
+	delete(parts, "INTERVAL")
+	frequency := parts["FREQ"]
+	delete(parts, "FREQ")
+	if frequency == "MONTHLY" {
+		day, err := strconv.Atoi(parts["BYMONTHDAY"])
+		if interval == 1 && len(parts) == 1 && err == nil && !due.IsZero() && day == due.Day() {
+			return 0, models.TaskRepeatModeMonth, true
+		}
+		return 0, defaultMode, false
+	}
+
+	seconds, ok := map[string]int64{
+		"SECONDLY": 1,
+		"MINUTELY": 60,
+		"HOURLY":   3600,
+		"DAILY":    86400,
+		"WEEKLY":   604800,
+	}[frequency]
+	if len(parts) != 0 || !ok || interval > models.MaxTaskRepeatAfterSeconds/seconds {
+		return 0, defaultMode, false
+	}
+	return interval * seconds, defaultMode, true
+}
+
 func getRruleFromInterval(interval int64) (freq string, newInterval int64) {
 	const (
 		minute = 60

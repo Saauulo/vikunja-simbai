@@ -2492,7 +2492,7 @@ export const subscriptionsDelete = <ThrowOnError extends boolean = true>(options
 /**
  * Subscribe to an entity
  *
- * Subscribes the authenticated user to a project or task so they receive its notifications. The user needs read access to the entity. Fails if the user is already subscribed, directly or through a parent project. Subscribing again after an opt-out lifts it.
+ * Subscribes the authenticated user to a project or task so they receive its notifications. The user needs read access to the entity. Fails if the user is already subscribed, directly or through a parent project. Subscribing again after their own opt-out lifts it. A writer can pass user_id to add another active user who can read the task. This preserves existing opt-outs.
  */
 export const subscriptionsCreate = <ThrowOnError extends boolean = true>(options: Options<SubscriptionsCreateData, ThrowOnError>): RequestResult<SubscriptionsCreateResponses, SubscriptionsCreateErrors, ThrowOnError> => (options.client ?? client).post<SubscriptionsCreateResponses, SubscriptionsCreateErrors, ThrowOnError>({
     security: [{

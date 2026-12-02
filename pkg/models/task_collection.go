@@ -106,13 +106,16 @@ func (t TaskCollectionExpandable) Validate() error {
 	return InvalidFieldErrorWithMessage([]string{"expand"}, "Expand must be one of the following values: subtasks, buckets, reactions, comments, comment_count, time_entries_count, is_unread")
 }
 
+const taskPropertyProjectArchived = "project_archived"
+
 func validateTaskField(fieldName string) error {
 	switch fieldName {
 	case
 		taskPropertyAssignees,
 		taskPropertyLabels,
 		taskPropertyReminders,
-		taskPropertyCreatedBy:
+		taskPropertyCreatedBy,
+		taskPropertyProjectArchived:
 		return nil
 	}
 
@@ -259,13 +262,14 @@ func projectsToHealInView(projects []*Project, view *ProjectView) []*Project {
 	})
 }
 
-func getRelevantProjectsFromCollection(s *xorm.Session, a web.Auth, tf *TaskCollection) (projects []*Project, err error) {
+func getRelevantProjectsFromCollection(s *xorm.Session, a web.Auth, tf *TaskCollection, includeArchived bool) (projects []*Project, err error) {
 	if tf.ProjectID == 0 || tf.isSavedFilter {
 		projects, _, _, err = getRawProjectsForUser(
 			s,
 			&projectOptions{
-				user: &user.User{ID: a.GetID()},
-				page: -1,
+				user:        &user.User{ID: a.GetID()},
+				page:        -1,
+				getArchived: includeArchived,
 			},
 		)
 		return projects, err
@@ -288,7 +292,7 @@ func getRelevantProjectsFromCollection(s *xorm.Session, a web.Auth, tf *TaskColl
 		return []*Project{{ID: tf.ProjectID}}, nil
 	}
 
-	subprojectIDs, err := getAccessibleSubprojectIDs(s, a, tf.ProjectID)
+	subprojectIDs, err := getAccessibleSubprojectIDsIncludingArchived(s, a, tf.ProjectID, includeArchived)
 	if err != nil {
 		return nil, err
 	}
@@ -303,23 +307,23 @@ func getRelevantProjectsFromCollection(s *xorm.Session, a web.Auth, tf *TaskColl
 }
 
 // Descendants the auth cannot access are skipped rather than failing the request.
-func getAccessibleSubprojectIDs(s *xorm.Session, a web.Auth, parentProjectID int64) (ids []int64, err error) {
+func getAccessibleSubprojectIDsIncludingArchived(s *xorm.Session, a web.Auth, parentProjectID int64, includeArchived bool) (ids []int64, err error) {
 	accessible, err := accessibleProjectIDsCond(s, a, "projects.id")
 	if err != nil {
 		return nil, err
 	}
 
 	ids = []int64{}
-	err = s.
+	query := s.
 		Table(&ProjectAncestor{}).
 		Join("INNER", "projects", "projects.id = project_ancestors.project_id").
 		Where(builder.Eq{"project_ancestors.ancestor_id": parentProjectID}.
 			And(builder.Gt{"project_ancestors.depth": 0}).
-			And(builder.Eq{"projects.is_archived": false}).
-			And(accessible)).
-		Cols("project_ancestors.project_id").
-		Find(&ids)
-
+			And(accessible))
+	if !includeArchived {
+		query.And(builder.Eq{"projects.is_archived": false})
+	}
+	err = query.Cols("project_ancestors.project_id").Find(&ids)
 	return ids, err
 }
 
@@ -501,7 +505,7 @@ func (tf *TaskCollection) ReadAll(s *xorm.Session, a web.Auth, search string, pa
 		return getTaskOrTasksInBuckets(s, a, []*Project{project}, view, opts, filteringForBucket, tf.forceFlatTasks)
 	}
 
-	projects, err := getRelevantProjectsFromCollection(s, a, tf)
+	projects, err := getRelevantProjectsFromCollection(s, a, tf, hasTaskFilterField(opts.parsedFilters, taskPropertyProjectArchived))
 	if err != nil {
 		return nil, 0, 0, err
 	}

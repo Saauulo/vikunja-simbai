@@ -434,7 +434,7 @@ func RecalculateTaskPositions(s *xorm.Session, view *ProjectView, a web.Auth) (e
 		}
 	}
 
-	projects, err := getRelevantProjectsFromCollection(s, a, tc)
+	projects, err := getRelevantProjectsFromCollection(s, a, tc, hasTaskFilterField(opts.parsedFilters, taskPropertyProjectArchived))
 	if err != nil {
 		return err
 	}

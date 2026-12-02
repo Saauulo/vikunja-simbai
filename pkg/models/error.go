@@ -1632,6 +1632,19 @@ func (err ErrTaskRelationCycle) HTTPError() web.HTTPError {
 	}
 }
 
+// ErrTaskCompletionBlocked indicates that an unfinished prerequisite exists.
+type ErrTaskCompletionBlocked struct{}
+
+func (ErrTaskCompletionBlocked) Error() string {
+	return "Complete the tasks blocking this task first."
+}
+
+const ErrCodeTaskCompletionBlocked = 4043
+
+func (err ErrTaskCompletionBlocked) HTTPError() web.HTTPError {
+	return web.HTTPError{HTTPCode: http.StatusConflict, Code: ErrCodeTaskCompletionBlocked, Message: err.Error()}
+}
+
 // ErrTaskRelationHierarchyTooLarge represents an error where a task hierarchy is too large to check for cycles
 type ErrTaskRelationHierarchyTooLarge struct {
 	TaskID   int64

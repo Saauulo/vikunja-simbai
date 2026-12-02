@@ -87,27 +87,14 @@ func getUndoneOverdueTasks(s *xorm.Session, now time.Time, cond builder.Cond) (u
 			tzs[t.User.Timezone] = tz
 		}
 
-		// If it is time for that current user, add the task to their project of overdue tasks
-		remindersTime := t.User.OverdueTasksRemindersTime
-		if remindersTime == "" {
-			remindersTime = config.DefaultSettingsOverdueTaskRemindersTime.GetString()
-		}
-		if remindersTime == "" {
-			remindersTime = "09:00"
-		}
-		tm, err := time.Parse("15:04", remindersTime)
+		overdueMailTime, err := dailyTaskEmailTime(t.User, now.In(tz))
 		if err != nil {
-			tm, err = time.Parse("3:04", remindersTime)
-			if err != nil {
-				log.Errorf("[Undone Overdue Tasks Reminder] Could not parse reminder time %q for user %d: %v", t.User.OverdueTasksRemindersTime, t.User.ID, err)
-				continue
-			}
+			log.Errorf("[Overdue Tasks Reminder] Could not calculate reminder time for user %d: %v", t.User.ID, err)
+			continue
 		}
-		nowInTz := now.In(tz)
-		overdueMailTime := time.Date(nowInTz.Year(), nowInTz.Month(), nowInTz.Day(), tm.Hour(), tm.Minute(), 0, 0, tz)
-		isTimeForReminder := overdueMailTime.After(now) || overdueMailTime.Equal(now.In(tz))
+		isTimeForReminder := !overdueMailTime.Before(now)
 		wasTimeForReminder := overdueMailTime.Before(nextMinute)
-		taskIsOverdueInUserTimezone := overdueMailTime.After(t.Task.DueDate.In(tz))
+		taskIsOverdueInUserTimezone := overdueMailTime.After(t.Task.DueDate)
 		if isTimeForReminder && wasTimeForReminder && taskIsOverdueInUserTimezone {
 			ut, exists := uts[t.User.ID]
 			if !exists {
@@ -222,7 +209,7 @@ func RegisterOverdueReminderCron() {
 
 		log.Debugf("[Undone Overdue Tasks Reminder] Sending reminders to %d users", len(uts))
 
-		if err := sendOverdueReminders(s, uts, emailEnabled, dispatchSingle, dispatchBatch); err != nil {
+		if err := sendOverdueReminders(s, uts, now, emailEnabled, dispatchSingle, dispatchBatch); err != nil {
 			log.Errorf("[Undone Overdue Tasks Reminder] %s", err)
 			return
 		}
@@ -236,7 +223,19 @@ func RegisterOverdueReminderCron() {
 	}
 }
 
-func sendOverdueReminders(s *xorm.Session, uts map[int64]*userWithTasks, emailEnabled, dispatchSingle, dispatchBatch bool) error {
+func shouldSendOverdueEmail(now time.Time, zone string) bool {
+	if !config.ServiceOverdueEmailWeekdaysOnly.GetBool() {
+		return true
+	}
+	loc, err := reminderLocation(zone)
+	if err != nil {
+		return false
+	}
+	weekday := now.In(loc).Weekday()
+	return weekday != time.Saturday && weekday != time.Sunday
+}
+
+func sendOverdueReminders(s *xorm.Session, uts map[int64]*userWithTasks, now time.Time, emailEnabled, dispatchSingle, dispatchBatch bool) error {
 	taskIDs := []int64{}
 	for _, ut := range uts {
 		for _, t := range ut.allTasks() {
@@ -259,7 +258,7 @@ func sendOverdueReminders(s *xorm.Session, uts map[int64]*userWithTasks, emailEn
 			}
 		}
 
-		if emailEnabled && ut.user.OverdueTasksRemindersEnabled {
+		if emailEnabled && ut.user.OverdueTasksRemindersEnabled && shouldSendOverdueEmail(now, ut.user.Timezone) {
 			var n notifications.Notification = &UndoneTasksOverdueNotification{
 				User:     ut.user,
 				Assigned: ut.assigned,

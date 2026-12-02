@@ -807,6 +807,8 @@
         "examples": {
           "intro": "Here are some examples of filter queries:",
           "priorityEqual": "Matches tasks with priority level 4",
+          "archivedProjects": "Matches tasks in archived projects",
+          "noDueDate": "Matches tasks without a due date",
           "dueDatePast": "Matches tasks with a due date in the past",
           "undoneHighPriority": "Matches undone tasks with priority level 3 or higher",
           "assigneesIn": "Matches tasks assigned to either \"user1\" or \"user2\"",
@@ -1194,6 +1196,13 @@
     }
   },
   "task": {
+    "watcher": {
+      "title": "Add a watcher",
+      "search": "Search project members",
+      "person": "Project member",
+      "select": "Choose a member",
+      "added": "Watcher added."
+    },
     "new": "Create a task",
     "createSuccess": "The task was successfully created.",
     "bulkCreateUnexpectedResponse": "The server returned an unexpected number of created tasks.",
@@ -1436,10 +1445,12 @@
         "hours": "Every hour | Every {count} hours",
         "days": "Every day | Every {count} days",
         "weeks": "Every week | Every {count} weeks",
-        "fromCurrentDate": "{interval}, from completion date"
+        "fromCurrentDate": "{interval}, from completion date",
+        "calendarDays": "{interval}, at the same local time"
       },
       "mode": "Repeat mode",
       "monthly": "Monthly",
+      "calendarDays": "Calendar days (instance time zone)",
       "fromCurrentDate": "From completion date",
       "each": "Each",
       "specifyAmount": "Specify an amount…",
@@ -1672,6 +1683,7 @@
     "add": "Add your reaction"
   },
   "error": {
+    "4043": "Complete the tasks blocking this task first.",
     "error": "Error",
     "success": "Success",
     "0001": "You're not allowed to do that.",

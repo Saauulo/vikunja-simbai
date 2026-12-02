@@ -17,6 +17,7 @@
 package models
 
 import (
+	"code.vikunja.io/api/pkg/user"
 	"code.vikunja.io/api/pkg/web"
 	"xorm.io/xorm"
 )
@@ -28,8 +29,30 @@ func (sb *Subscription) CanCreate(s *xorm.Session, a web.Auth) (can bool, err er
 	}
 
 	sb.EntityType = getEntityTypeFromString(sb.Entity)
+	if sb.WatcherID > 0 && sb.WatcherID != a.GetID() {
+		if sb.EntityType != SubscriptionEntityTask {
+			return false, ErrGenericForbidden{}
+		}
+		task := &Task{ID: sb.EntityID}
+		can, err := task.CanWrite(s, a)
+		if err != nil || !can {
+			return can, err
+		}
+		return sb.watcherCanReadTask(s)
+	}
 
 	return sb.canReadEntity(s, a)
+}
+
+func (sb *Subscription) watcherCanReadTask(s *xorm.Session) (bool, error) {
+	watcher, err := user.GetUserByIDForAuth(s, sb.WatcherID)
+	if user.IsErrUserDoesNotExist(err) || user.IsErrUserStatusError(err) {
+		return false, nil
+	}
+	if err != nil || watcher.IsBot() {
+		return false, err
+	}
+	return sb.canReadEntity(s, watcher)
 }
 
 // CanDelete checks if a user can delete a subscription

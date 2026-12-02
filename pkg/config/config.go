@@ -66,6 +66,8 @@ const (
 	ServiceEnableTotp                     Key = `service.enabletotp`
 	ServiceTestingtoken                   Key = `service.testingtoken`
 	ServiceEnableEmailReminders           Key = `service.enableemailreminders`
+	ServiceEnableDueTodayEmail            Key = `service.enableduetodayemail`
+	ServiceOverdueEmailWeekdaysOnly       Key = `service.overdueemailweekdaysonly`
 	ServiceEnableUserDeletion             Key = `service.enableuserdeletion`
 	ServiceMaxAvatarSize                  Key = `service.maxavatarsize`
 	ServiceAllowIconChanges               Key = `service.allowiconchanges`
@@ -195,6 +197,7 @@ const (
 	MigrationClaimTimeout              Key = `migration.claimtimeout`
 	MigrationMaxCSVRows                Key = `migration.maxcsvrows`
 	MigrationMaxItems                  Key = `migration.maxitems`
+	MigrationWekanUserMapping          Key = `migration.wekan.usermapping`
 	MigrationVikunjaFileMaxSize        Key = `migration.vikunjafile.maxsize`
 	MigrationVikunjaFileMaxFiles       Key = `migration.vikunjafile.maxfiles`
 	MigrationVikunjaFileMaxUserStorage Key = `migration.vikunjafile.maxuserstorage`
@@ -407,6 +410,8 @@ func initDefaultConfig() {
 	ServiceEnableTaskComments.setDefault(true)
 	ServiceEnableTotp.setDefault(true)
 	ServiceEnableEmailReminders.setDefault(true)
+	ServiceEnableDueTodayEmail.setDefault(false)
+	ServiceOverdueEmailWeekdaysOnly.setDefault(false)
 	ServiceEnableUserDeletion.setDefault(true)
 	ServiceMaxAvatarSize.setDefault(1024)
 	ServiceDemoMode.setDefault(false)
@@ -519,6 +524,7 @@ func initDefaultConfig() {
 	MigrationClaimTimeout.setDefault("5m")
 	MigrationMaxCSVRows.setDefault(100000)
 	MigrationMaxItems.setDefault(100000)
+	MigrationWekanUserMapping.setDefault("")
 	MigrationVikunjaFileMaxSize.setDefault("256MB")
 	MigrationVikunjaFileMaxFiles.setDefault(10000)
 	MigrationVikunjaFileMaxUserStorage.setDefault("1GB")

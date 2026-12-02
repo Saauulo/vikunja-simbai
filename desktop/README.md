@@ -42,3 +42,13 @@ pnpm start
 ## License
 
 This project is licensed under the GPL-3.0-or-later license. See the [LICENSE](LICENSE) file for details.
+
+## Microsoft Store
+
+Set the repository variables `SIMBAI_STORE_IDENTITY_NAME`, `SIMBAI_STORE_PUBLISHER` and
+`SIMBAI_STORE_PUBLISHER_DISPLAY_NAME` from the reserved SIMBAI listing in Partner Center.
+Run **Build SIMBAI for Microsoft Store** with an increasing `major.minor.patch` version.
+The workflow builds an x64 AppX artifact for submission through Partner Center.
+
+[Electron Builder AppX reference](https://www.electron.build/docs/appx/)
+· [Microsoft Store package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements)

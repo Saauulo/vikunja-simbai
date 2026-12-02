@@ -109,6 +109,16 @@
                     "comment": "If enabled, Vikunja will send an email to everyone who is either assigned to a task or created it when a task reminder\nis due."
                 },
                 {
+                    "key": "enableduetodayemail",
+                    "default_value": "false",
+                    "comment": "Send an optional daily summary of unfinished tasks due that day to subscribers who have enabled task reminder emails. Uses each account's reminder time and time zone."
+                },
+                {
+                    "key": "overdueemailweekdaysonly",
+                    "default_value": "false",
+                    "comment": "Send overdue task emails only Monday through Friday in the recipient's time zone. Overdue webhook events retain their existing schedule."
+                },
+                {
                     "key": "enableuserdeletion",
                     "default_value": "true",
                     "comment": "If true, will allow users to request the complete deletion of their account. When using external authentication methods\nit may be required to coordinate with them in order to delete the account. This setting will not affect the cli commands\nfor user deletion."
@@ -576,6 +586,16 @@
                     "key": "maxitems",
                     "default_value": "100000",
                     "comment": "The maximum number of projects, buckets, tasks, comments and attachments one import may contain, across all migrators."
+                },
+                {
+                    "key": "wekan",
+                    "children": [
+                        {
+                            "key": "usermapping",
+                            "default_value": "",
+                            "comment": "Optional comma-separated WeKan assignee IDs mapped to local usernames, e.g. abc=ana,xyz=alex. An imported project is shared read-only with each mapped assignee used on that board. With an empty mapping no assignments or project shares are created."
+                        }
+                    ]
                 },
                 {
                     "key": "vikunjafile",

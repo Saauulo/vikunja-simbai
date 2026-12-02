@@ -115,6 +115,9 @@ type Subscription struct {
 	// The user who made this subscription
 	UserID int64 `xorm:"bigint index not null unique(entity_user)" json:"-"`
 
+	// WatcherID is only populated by the v2 create route.
+	WatcherID int64 `xorm:"-" json:"-"`
+
 	// Muted turns the row into an opt-out: it outranks any inherited subscription and is dropped while resolving.
 	Muted bool `xorm:"not null default false" json:"-" xml:"-"`
 
@@ -159,6 +162,10 @@ func (sb *Subscription) TableName() string {
 func (sb *Subscription) Create(s *xorm.Session, auth web.Auth) (err error) {
 	// Permissions method already does the validation of the entity type, so we don't need to do that here
 
+	if sb.WatcherID > 0 && sb.WatcherID != auth.GetID() {
+		return sb.createTaskWatcher(s, auth)
+	}
+
 	sb.ID = 0
 	sb.UserID = auth.GetID()
 	sb.Muted = false
@@ -201,6 +208,34 @@ func (sb *Subscription) Create(s *xorm.Session, auth web.Auth) (err error) {
 
 	_, err = s.Insert(sb)
 	return
+}
+
+func (sb *Subscription) createTaskWatcher(s *xorm.Session, auth web.Auth) error {
+	if _, err := lockTaskForWrite(s, auth, sb.EntityID); err != nil {
+		return err
+	}
+	if can, err := sb.watcherCanReadTask(s); err != nil || !can {
+		if err != nil {
+			return err
+		}
+		return ErrGenericForbidden{}
+	}
+	previous, err := getOwnSubscription(s, SubscriptionEntityTask, sb.EntityID, sb.WatcherID)
+	if err != nil {
+		return err
+	}
+	if previous != nil {
+		if previous.Muted {
+			return ErrGenericForbidden{}
+		}
+		*sb = *previous
+		return nil
+	}
+	sb.ID = 0
+	sb.UserID = sb.WatcherID
+	sb.Muted = false
+	_, err = s.Insert(sb)
+	return err
 }
 
 // Delete unsubscribes the current user to an entity

@@ -7,8 +7,15 @@ if ! grep -q '^service:' /etc/vikunja/config.yml; then
 	printf '\nservice:\n  secret: "%s"\n' "$NEW_SECRET" >> /etc/vikunja/config.yml
 fi
 
-sed -i "s/<rootpath>/\/opt\/vikunja\//g" /etc/vikunja/config.yml
-sed -i "s/path: \"\.\/vikunja.db\"/path: \"\\/opt\/vikunja\/vikunja.db\"/g" /etc/vikunja/config.yml
+# Existing installations can keep SQLite, attachments and local config in /opt.
+# Use that directory in place so upgrades never open a new empty database.
+if [ ! -e /var/lib/vikunja ] && [ ! -L /var/lib/vikunja ]; then
+	if [ -d /opt/vikunja ]; then
+		ln -s /opt/vikunja /var/lib/vikunja || exit 1
+	else
+		install -d -m 0750 /var/lib/vikunja || exit 1
+	fi
+fi
 
 systemctl enable vikunja.service
 

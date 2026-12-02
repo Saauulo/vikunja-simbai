@@ -9,9 +9,9 @@ test.describe('Projects', () => {
 		// Use authenticated page for all tests
 	})
 
-	let projects: any[]
+	let projects: Awaited<ReturnType<typeof createProjects>>
 
-	test.beforeEach(async ({authenticatedPage}) => {
+	test.beforeEach(async () => {
 		projects = await createProjects()
 	})
 
@@ -178,6 +178,7 @@ test.describe('Projects', () => {
 		await expect(background).toHaveClass(/is-visible/)
 		await expect(background).toHaveCSS('background-image', /url\(/)
 		await page.locator('.project-background-setting footer.card-footer').getByRole('button', {name: 'Close', exact: true}).click()
+		await expect(page.locator('.project-background-setting')).toBeHidden()
 
 		await page.reload()
 		await expect(background).toHaveClass(/is-visible/)
@@ -193,6 +194,7 @@ test.describe('Projects', () => {
 		)
 		await page.getByRole('button', {name: 'Remove Background', exact: true}).click()
 		expect((await removal).ok()).toBe(true)
+		await expect(page.locator('.project-background-setting')).toBeHidden()
 		await expect(background).not.toHaveClass(/is-visible/)
 		await expect(background).toHaveCSS('background-image', 'none')
 

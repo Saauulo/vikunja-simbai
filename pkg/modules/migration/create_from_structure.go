@@ -52,15 +52,21 @@ type backgroundFileStorageCounter interface {
 // InsertFromStructure takes a fully nested Vikunja data structure and a user and then creates everything for this user
 // (Projects, tasks, etc. Even attachments and relations.)
 func InsertFromStructure(str []*models.ProjectWithTasksAndBuckets, u *user.User) (err error) {
-	return insertFromStructureWithFileProvider(str, u, nil)
+	return insertFromStructureWithOptions(str, u, nil, nil)
 }
 
 // InsertFromStructureWithFileProvider imports lazily opened attachment and background bytes.
 func InsertFromStructureWithFileProvider(str []*models.ProjectWithTasksAndBuckets, u *user.User, provider FileProvider) (err error) {
-	return insertFromStructureWithFileProvider(str, u, provider)
+	return insertFromStructureWithOptions(str, u, provider, nil)
 }
 
-func insertFromStructureWithFileProvider(str []*models.ProjectWithTasksAndBuckets, u *user.User, provider FileProvider) (err error) {
+// InsertFromStructureWithAssigneeMapping shares imported projects with the
+// mapped accounts and imports their assignments in the same transaction.
+func InsertFromStructureWithAssigneeMapping(str []*models.ProjectWithTasksAndBuckets, u *user.User, mapping map[string]string) error {
+	return insertFromStructureWithOptions(str, u, nil, mapping)
+}
+
+func insertFromStructureWithOptions(str []*models.ProjectWithTasksAndBuckets, u *user.User, provider FileProvider, mapping map[string]string) (err error) {
 	if err := CheckItemLimit(str); err != nil {
 		return err
 	}
@@ -87,7 +93,7 @@ func insertFromStructureWithFileProvider(str []*models.ProjectWithTasksAndBucket
 		events.CleanupPending(s)
 	}()
 
-	err = insertFromStructure(s, str, importer, provider, createdFiles)
+	err = insertFromStructure(s, str, importer, provider, createdFiles, mapping)
 	if err != nil {
 		log.Errorf("[creating structure] Error while creating structure: %s", err.Error())
 		return err
@@ -120,7 +126,7 @@ func cleanupCreatedFiles(fileIDs []int64) {
 	}
 }
 
-func insertFromStructure(s *xorm.Session, str []*models.ProjectWithTasksAndBuckets, user *user.User, provider FileProvider, createdFiles *[]int64) (err error) {
+func insertFromStructure(s *xorm.Session, str []*models.ProjectWithTasksAndBuckets, user *user.User, provider FileProvider, createdFiles *[]int64, mapping map[string]string) (err error) {
 
 	log.Infof("[creating structure] Creating %d projects for user %d", len(str), user.ID)
 
@@ -136,12 +142,12 @@ func insertFromStructure(s *xorm.Session, str []*models.ProjectWithTasksAndBucke
 	}
 
 	archivedProjects := []int64{}
-	imported := &importedTasks{byOldID: make(map[int64]*models.Task)}
+	imported := &importedTasks{byOldID: make(map[int64]*models.Task), assigneeMapping: mapping}
 
-	childRelations := make(map[int64][]int64)          // old id is the key, slice of old children ids
-	projectsByOldID := make(map[int64]*models.Project) // old id is the key
+	childrenByOldParentID := make(map[int64][]*models.Project)
+	projectsByOldID := make(map[int64]*models.Project)
 	// Create all projects
-	for i, p := range str {
+	for _, p := range str {
 		if p.ID == models.FavoritesPseudoProjectID {
 			continue
 		}
@@ -149,7 +155,8 @@ func insertFromStructure(s *xorm.Session, str []*models.ProjectWithTasksAndBucke
 		oldID := p.ID
 
 		if p.ParentProjectID != nil && *p.ParentProjectID != 0 {
-			childRelations[*p.ParentProjectID] = append(childRelations[*p.ParentProjectID], oldID)
+			parentID := *p.ParentProjectID
+			childrenByOldParentID[parentID] = append(childrenByOldParentID[parentID], &p.Project)
 			p.ParentProjectID = nil
 		}
 
@@ -163,7 +170,9 @@ func insertFromStructure(s *xorm.Session, str []*models.ProjectWithTasksAndBucke
 		if err != nil {
 			return err
 		}
-		projectsByOldID[oldID] = &str[i].Project
+		if oldID != 0 {
+			projectsByOldID[oldID] = &p.Project
+		}
 	}
 
 	err = imported.createRelations(s, user)
@@ -172,19 +181,13 @@ func insertFromStructure(s *xorm.Session, str []*models.ProjectWithTasksAndBucke
 	}
 
 	// parent / child relations
-	for parentID, children := range childRelations {
+	for parentID, children := range childrenByOldParentID {
 		parent, has := projectsByOldID[parentID]
 		if !has {
 			log.Debugf("[creating structure] could not find parentID project with old id %d", parentID)
 			continue
 		}
-		for _, childID := range children {
-			child, has := projectsByOldID[childID]
-			if !has {
-				log.Debugf("[creating structure] could not find child project with old id %d for parent project with old id %d", childID, parentID)
-				continue
-			}
-
+		for _, child := range children {
 			child.ParentProjectID = models.Ptr(parent.ID)
 			err = child.Update(s, user)
 			if err != nil {
@@ -235,8 +238,9 @@ func seedMissingTaskPositions(tasks []*models.TaskWithComments) {
 
 // importedTasks collects the tasks of all projects, so relations can point across projects.
 type importedTasks struct {
-	all     []*models.Task
-	byOldID map[int64]*models.Task
+	all             []*models.Task
+	byOldID         map[int64]*models.Task
+	assigneeMapping map[string]string
 	// References without a title to tasks of other projects, resolved once every project exists.
 	pending []pendingRelation
 }
@@ -407,10 +411,26 @@ func createProjectWithEverything(s *xorm.Session, project *models.ProjectWithTas
 			viewsByOldIDs[oldID] = view
 		}
 
+		var legacyBucketView *models.ProjectView
+		for _, view := range oldViews {
+			if view.ViewKind != models.ProjectViewKindKanban || view.BucketConfigurationMode != models.BucketConfigurationModeManual {
+				continue
+			}
+			if legacyBucketView != nil {
+				legacyBucketView = nil
+				break
+			}
+			legacyBucketView = view
+		}
+
 		for oldID, bucket := range bucketsByOldID {
-			newView, has := viewsByOldIDs[bucket.ProjectViewID]
-			if !has {
-				err = bucket.Delete(s, user)
+			newView := viewsByOldIDs[bucket.ProjectViewID]
+			if newView == nil && bucket.ProjectViewID == 0 {
+				newView = legacyBucketView
+			}
+			if newView == nil {
+				// These are newly inserted buckets and no imported task refers to them yet.
+				_, err = s.ID(bucket.ID).Delete(&models.Bucket{})
 				if err != nil {
 					return
 				}
@@ -545,11 +565,19 @@ func createProjectWithEverything(s *xorm.Session, project *models.ProjectWithTas
 		}
 	}
 
+	sharedAccounts := make(importedProjectAccounts)
 	tasksToCreate := make([]*models.Task, 0, len(initialTasks))
 	for _, state := range initialTasks {
 		state.task.ProjectID = project.ID
 		state.task.BucketID = 0
-		state.task.Assignees = remapAssignees(state.task.Assignees, user)
+		if imported.assigneeMapping == nil {
+			state.task.Assignees = remapAssignees(state.task.Assignees, user)
+		} else {
+			state.task.Assignees, err = importMappedAssignees(s, project.ID, state.task.Assignees, user, imported.assigneeMapping, sharedAccounts)
+			if err != nil {
+				return err
+			}
+		}
 		tasksToCreate = append(tasksToCreate, state.task)
 	}
 	err = models.CreateTasksForImport(s, project.ID, tasksToCreate, user)
@@ -809,6 +837,42 @@ func createAttachmentFromProvider(s *xorm.Session, t *models.Task, a *models.Tas
 		}
 	}
 	return nil
+}
+
+type importedProjectAccounts map[string]*user.User
+
+func importMappedAssignees(s *xorm.Session, projectID int64, source []*user.User, importer *user.User, mapping map[string]string, accounts importedProjectAccounts) ([]*user.User, error) {
+	var assignees []*user.User
+	seen := make(map[int64]bool)
+	for _, external := range source {
+		if external == nil {
+			continue
+		}
+		username := mapping[external.Username]
+		if username == "" {
+			continue
+		}
+		account := accounts[username]
+		if account == nil {
+			var err error
+			account, err = user.GetUserByUsername(s, username)
+			if err != nil {
+				return nil, err
+			}
+			if account.ID != importer.ID {
+				share := &models.ProjectUser{ProjectID: projectID, Username: account.Username, Permission: models.PermissionRead}
+				if err := share.Create(s, importer); err != nil && !models.IsErrUserAlreadyHasAccess(err) {
+					return nil, err
+				}
+			}
+			accounts[username] = account
+		}
+		if !seen[account.ID] {
+			seen[account.ID] = true
+			assignees = append(assignees, account)
+		}
+	}
+	return assignees, nil
 }
 
 // Foreign assignee IDs are invalid; only the importer can be matched by email or username.
